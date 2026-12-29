@@ -1,0 +1,39 @@
+<div class="page-heading">
+  <h1>{{ history() ? 'История турниров' : 'Турниры' }}</h1>
+  @if (!history() && store.canEdit()) {
+  <a class="button primary" routerLink="/tournaments/new">Новый турнир</a>
+  }
+</div>
+
+<div class="card-grid">
+  @for (item of tournaments(); track item.tournament.id) {
+  <article class="card">
+    <div class="card-heading">
+      <h2>{{ item.tournament.name }}</h2>
+      <span class="status">{{ states[item.tournament.lifecycle] }}</span>
+    </div>
+    <p>
+      {{ modes[item.tournament.config.game.mode] }} · {{ formats[item.tournament.config.format.kind]
+      }} · {{ item.tournament.config.division === 'singles' ? '1 × 1' : '2 × 2' }}
+    </p>
+    <p>Участники · {{ item.participantCount }}</p>
+    <div class="actions">
+      <a class="button" [routerLink]="['/tournaments', item.tournament.id]">Открыть турнир</a>
+      @if (item.resume; as id) {
+      <a class="button primary" [routerLink]="['/tournaments', item.tournament.id, 'matches', id]"
+        >Продолжить матч</a
+      >
+      }
+    </div>
+  </article>
+  } @empty {
+  <div class="card empty">
+    @if (history()) {
+    <p>Завершённые турниры появятся здесь.</p>
+    } @else {
+    <p>Здесь появятся черновики и текущие турниры.</p>
+    <a class="button" routerLink="/directory">Открыть справочник</a>
+    }
+  </div>
+  }
+</div>

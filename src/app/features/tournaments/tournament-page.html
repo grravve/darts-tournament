@@ -1,0 +1,176 @@
+@if (tournament(); as item) {
+<div class="page-heading">
+  <div>
+    <h1>{{ item.name }}</h1>
+    <p>
+      {{ modes[item.config.game.mode] }} · {{ formats[item.config.format.kind] }} · {{
+      item.config.legsToWin }} до победы
+    </p>
+  </div>
+  <span class="status">{{ status[item.lifecycle] }}</span>
+</div>
+@if (item.lifecycle === 'draft') {
+<section class="card">
+  <h2>Порядок участников</h2>
+  <ol class="participants">
+    @for (entry of item.entries; track entry.id) {
+    <li>{{ draftName(entry) }}</li>
+    } @empty {
+    <li>Добавьте участников в черновик.</li>
+    }
+  </ol>
+  <div class="actions">
+    <a class="button" [routerLink]="['/tournaments', item.id, 'edit']">Изменить черновик</a>
+    <label class="choice"
+      ><input
+        #random
+        type="checkbox"
+        [checked]="formRandom()"
+        (change)="formRandom.set(random.checked)"
+      />
+      Случайная жеребьёвка</label
+    >
+    <button
+      type="button"
+      class="primary"
+      [disabled]="!store.canEdit() || item.entries.length < 2"
+      (click)="start()"
+    >
+      Запустить турнир
+    </button>
+  </div>
+</section>
+} @else if (view(); as position) {
+<div class="actions section-gap">
+  @if (item.lifecycle === 'active' && position.complete) {
+  <button
+    class="primary"
+    type="button"
+    [disabled]="!store.canEdit()"
+    (click)="lifecycle('tournament.finish')"
+  >
+    Завершить турнир
+  </button>
+  } @else if (item.lifecycle === 'completed') {
+  <button type="button" [disabled]="!store.canEdit()" (click)="lifecycle('tournament.archive')">
+    Отправить в архив
+  </button>
+  } @else if (item.lifecycle === 'archived') {
+  <button type="button" [disabled]="!store.canEdit()" (click)="lifecycle('tournament.restore')">
+    Восстановить из архива
+  </button>
+  }
+</div>
+@if (position.kind === 'round-robin') {
+<section class="card section-gap">
+  <h2>Турнирная таблица</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Место</th>
+          <th scope="col">Участник</th>
+          <th scope="col">Игры</th>
+          <th scope="col">Выиграно</th>
+          <th scope="col">Проиграно</th>
+          <th scope="col">Леги</th>
+          <th scope="col">Разница</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of position.standings.rows; track row.participantId) {
+        <tr>
+          <td>{{ row.place }}</td>
+          <th scope="row">{{ name(row.participantId) }}</th>
+          <td>{{ row.matchesPlayed }}</td>
+          <td>{{ row.wins }}</td>
+          <td>{{ row.losses }}</td>
+          <td>{{ row.legsFor }} : {{ row.legsAgainst }}</td>
+          <td>{{ row.legDifference }}</td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @for (group of position.standings.unresolvedTies; track group[0]) { @if (group.length > 2) {
+  <p class="notice">
+    Участники делят место. Для завершения нужен регламент тай-брейка для {{ group.length }}
+    участников.
+  </p>
+  } }
+  <div class="actions">
+    @for (pair of pendingPairs(); track pair[0]) {
+    <button type="button" [disabled]="!store.canEdit()" (click)="schedule(pair)">
+      Назначить тай-брейк · {{ name(pair[0]) }} / {{ name(pair[1]) }}
+    </button>
+    }
+  </div>
+</section>
+} @else if (position.podium.length) {
+<section class="card section-gap">
+  <h2>Итоговые места</h2>
+  <ul class="participants">
+    @for (entry of position.podium; track entry.place) {
+    <li>{{ entry.place }}. {{ name(entry.participantId) }}</li>
+    }
+  </ul>
+</section>
+}
+
+<section class="section-gap">
+  <h2>{{ position.kind === 'round-robin' ? 'Матчи' : 'Олимпийская сетка' }}</h2>
+  <div class="rounds" [class.bracket]="position.kind === 'single-elimination'">
+    @for (group of rounds(); track group.round) {
+    <section class="round">
+      <h3>Раунд {{ group.round }}</h3>
+      @for (match of group.matches; track match.fixture.id) {
+      <article class="card fixture">
+        @switch (match.fixture.stage) { @case ('final') { <strong>Финал</strong> } @case
+        ('third-place') { <strong>За третье место</strong> } @case ('tie-break') {
+        <strong>Тай-брейк</strong> } }
+        <div class="fixture-side">
+          <span>{{ name(match.participantIds.A) }}</span>@if (match.status === 'completed') {
+          <b>{{ match.legsWon.A }}</b> }
+        </div>
+        <div class="fixture-side">
+          <span>{{ name(match.participantIds.B) }}</span>@if (match.status === 'completed') {
+          <b>{{ match.legsWon.B }}</b> }
+        </div>
+        <span class="status">{{ fixtureStatus[match.status] }}</span>
+        @if (match.status !== 'awaitingParticipants' && match.status !== 'bye') {
+        <a
+          class="button"
+          [routerLink]="['/tournaments', item.id, 'matches', match.fixture.id]"
+          [attr.aria-label]="'Матч ' + name(match.participantIds.A) + ' — ' + name(match.participantIds.B)"
+          >Открыть матч</a
+        >
+        }
+      </article>
+      }
+    </section>
+    }
+  </div>
+</section>
+
+<section class="card section-gap">
+  <h2>Зафиксированные составы</h2>
+  <ul class="record-list">
+    @for (participant of item.participants; track participant.id) {
+    <li>
+      <strong>{{ participant.nameSnapshot }}</strong>
+      @if (item.config.division === 'doubles') {
+      <span>
+        @for (member of participant.lineupSnapshot; track member.id) { {{ member.name }}{{ $last ?
+        '' : ' / ' }} }
+      </span>
+      }
+    </li>
+    }
+  </ul>
+</section>
+} @else {
+<p class="notice">Не удалось открыть журнал турнира.</p>
+} } @else {
+<h1>Турнир не найден</h1>
+<a class="button" routerLink="/tournaments">К турнирам</a>
+}

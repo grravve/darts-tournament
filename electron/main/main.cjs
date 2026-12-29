@@ -1,14 +1,36 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { assertEnvelope, createStateFiles, writeAtomic } = require('./state-files.cjs');
+
+const entry = path.join(__dirname, '../../dist/darts-tournament/browser/index.html');
+const entryUrl = pathToFileURL(entry).href;
+
+function handle(channel, action) {
+  ipcMain.handle(channel, (event, ...args) => {
+    const frame = event.senderFrame;
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (
+      !window ||
+      !frame ||
+      frame !== event.sender.mainFrame ||
+      frame.url.split('#')[0] !== entryUrl
+    ) {
+      throw new Error('Unexpected request origin');
+    }
+    return action(window, ...args);
+  });
+}
 
 function createWindow() {
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
-    minWidth: 480,
+    minWidth: 360,
     minHeight: 480,
     backgroundColor: '#f5f4f0',
     webPreferences: {
+      preload: path.join(__dirname, '../preload/preload.cjs'),
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
@@ -16,15 +38,45 @@ function createWindow() {
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
-  window.loadFile(path.join(__dirname, '../../dist/darts-tournament/browser/index.html'));
+  window.loadFile(entry);
 }
 
-app.whenReady().then(() => {
+function start() {
+  const files = createStateFiles(app.getPath('userData'));
+  handle('darts:load', () => files.load());
+  handle('darts:load-backup', () => files.loadBackup());
+  handle('darts:save', (_window, contents, previous) => files.save(contents, previous));
+  handle('darts:export', async (window, contents) => {
+    assertEnvelope(contents);
+    const selection = await dialog.showSaveDialog(window, {
+      defaultPath: 'darts-tournament.json',
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    });
+    if (selection.canceled || !selection.filePath) return false;
+    await writeAtomic(selection.filePath, contents);
+    return true;
+  });
+  handle('darts:fullscreen', (window) => window.setFullScreen(!window.isFullScreen()));
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
-});
-app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
-});
+}
+
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', () => {
+    const window = BrowserWindow.getAllWindows()[0];
+    if (!window) {
+      if (app.isReady()) createWindow();
+      return;
+    }
+    if (window.isMinimized()) window.restore();
+    window.focus();
+  });
+  void app.whenReady().then(start);
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') app.quit();
+  });
+} else {
+  app.quit();
+}

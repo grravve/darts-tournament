@@ -1,0 +1,133 @@
+<div class="page-heading"><h1>Справочник</h1></div>
+<div class="split">
+  <section class="card">
+    <h2>Игроки</h2>
+    <form (submit)="$event.preventDefault(); savePlayer()">
+      <fieldset [disabled]="!store.canEdit()">
+        <label for="player-name">Имя игрока</label>
+        <input
+          id="player-name"
+          #playerInput
+          name="playerName"
+          required
+          [value]="playerName()"
+          (input)="playerName.set(playerInput.value)"
+        />
+        <div class="actions">
+          <button type="submit" class="primary">
+            {{ playerId() ? 'Сохранить игрока' : 'Добавить игрока' }}
+          </button>
+          @if (playerId()) {
+          <button type="button" (click)="editPlayer()">Отмена</button>
+          }
+        </div>
+      </fieldset>
+    </form>
+    <ul class="record-list">
+      @for (player of players(); track player.id) {
+      <li>
+        <strong>{{ player.name }}</strong>
+        @if (player.archivedAt) {
+        <span class="status">В архиве</span>
+        } @else {
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="!store.canEdit()"
+            (click)="editPlayer(player)"
+            [attr.aria-label]="'Изменить игрока ' + player.name"
+          >
+            Изменить
+          </button>
+          <button
+            type="button"
+            [disabled]="!store.canEdit()"
+            (click)="archivePlayer(player.id)"
+            [attr.aria-label]="'Архивировать игрока ' + player.name"
+          >
+            В архив
+          </button>
+        </div>
+        }
+      </li>
+      } @empty {
+      <li>Игроков пока нет.</li>
+      }
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Команды</h2>
+    <form (submit)="$event.preventDefault(); saveTeam()">
+      <fieldset [disabled]="!store.canEdit()">
+        <label for="team-name">Название команды</label>
+        <input
+          id="team-name"
+          #teamInput
+          name="teamName"
+          required
+          [value]="teamName()"
+          (input)="teamName.set(teamInput.value)"
+        />
+        @if (selectablePlayers().length) {
+        <fieldset class="choice-grid">
+          <legend>Состав команды</legend>
+          @for (player of selectablePlayers(); track player.id) {
+          <label class="choice">
+            <input
+              type="checkbox"
+              #member
+              [checked]="roster().includes(player.id)"
+              (change)="toggleRoster(player.id, member.checked)"
+            />
+            {{ player.name }}{{ player.archivedAt ? ' (архив)' : '' }}
+          </label>
+          }
+        </fieldset>
+        }
+        <div class="actions">
+          <button type="submit" class="primary">
+            {{ teamId() ? 'Сохранить команду' : 'Добавить команду' }}
+          </button>
+          @if (teamId()) {
+          <button type="button" (click)="editTeam()">Отмена</button>
+          }
+        </div>
+      </fieldset>
+    </form>
+    <ul class="record-list">
+      @for (team of teams(); track team.id) {
+      <li>
+        <div>
+          <strong>{{ team.name }}</strong>
+          <p>{{ rosterLabel(team) || 'Состав пока пуст' }}</p>
+        </div>
+        @if (team.archivedAt) {
+        <span class="status">В архиве</span>
+        } @else {
+        <div class="actions">
+          <button
+            type="button"
+            [disabled]="!store.canEdit()"
+            (click)="editTeam(team)"
+            [attr.aria-label]="'Изменить команду ' + team.name"
+          >
+            Изменить
+          </button>
+          <button
+            type="button"
+            [disabled]="!store.canEdit()"
+            (click)="archiveTeam(team.id)"
+            [attr.aria-label]="'Архивировать команду ' + team.name"
+          >
+            В архив
+          </button>
+        </div>
+        }
+      </li>
+      } @empty {
+      <li>Команд пока нет.</li>
+      }
+    </ul>
+  </section>
+</div>

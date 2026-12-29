@@ -1,0 +1,130 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+async function addPlayer(page: Page, name: string): Promise<void> {
+  await page.getByLabel('Имя игрока').fill(name);
+  await page.getByRole('button', { name: 'Добавить игрока' }).click();
+  await expect(page.getByRole('button', { name: `Изменить игрока ${name}` })).toBeVisible();
+}
+
+test('creates a tournament, resumes a draft approach, and finishes with a historical lineup', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/directory');
+  await addPlayer(page, 'Анна');
+  await addPlayer(page, 'Борис');
+  await page.getByRole('button', { name: 'На весь экран' }).focus();
+  await expect(page.getByRole('button', { name: 'На весь экран' })).toBeFocused();
+  await page.getByRole('link', { name: 'Турниры', exact: true }).click();
+  await page.getByRole('link', { name: 'Новый турнир' }).click();
+  await page.getByLabel('Название', { exact: true }).fill('Вечерний кубок');
+  await page.getByLabel('Лимит штрафов').fill('1');
+  await page.getByRole('checkbox', { name: 'Анна', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Борис', exact: true }).check();
+  await page.getByRole('button', { name: 'Сохранить черновик' }).click();
+  await page.getByRole('button', { name: 'Запустить турнир' }).click();
+  await page.getByRole('link', { name: 'Матч Анна — Борис' }).click();
+  await page.getByRole('button', { name: 'Начинает Анна' }).click();
+  const buttons = page.getByRole('group', { name: 'Секторы' }).getByRole('button');
+  await expect(buttons).toHaveCount(20);
+  const sizes = await buttons.evaluateAll((elements) =>
+    elements.map((element) => {
+      const { width, height } = element.getBoundingClientRect();
+      return Math.min(width, height);
+    }),
+  );
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(48);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
+  await page.getByRole('button', { name: 'Промах', exact: true }).tap();
+  await page.getByRole('button', { name: 'Отменить бросок' }).waitFor();
+  await expect(page.getByRole('button', { name: 'Отменить бросок' })).toBeEnabled();
+  await page.reload();
+  await expect(page.locator('.dart-strip')).toHaveText('Промах');
+  await page.getByRole('button', { name: 'Промах', exact: true }).tap();
+  await expect(page.locator('.dart-strip strong')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Промах', exact: true }).tap();
+  await page.getByRole('button', { name: 'Подтвердить подход' }).tap();
+  await expect(page.getByText('Победитель · Борис')).toBeVisible();
+  await page.getByRole('link', { name: 'Вернуться к турниру' }).click();
+  await page.getByRole('button', { name: 'Завершить турнир' }).click();
+  await expect(page.getByText('Завершён', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+  await page.getByRole('button', { name: 'Изменить игрока Анна' }).click();
+  await page.getByLabel('Имя игрока').fill('Анна Новая');
+  await page.getByRole('button', { name: 'Сохранить игрока' }).click();
+  await expect(page.getByRole('button', { name: 'Изменить игрока Анна Новая' })).toBeVisible();
+  await page.getByRole('link', { name: 'История', exact: true }).click();
+  await page.getByRole('link', { name: 'Открыть турнир' }).click();
+  await expect(page.getByRole('link', { name: 'Матч Анна — Борис' })).toBeVisible();
+});
+
+test('exports and restores JSON and rejects a bad file without replacing current data', async ({
+  page,
+}) => {
+  await page.goto('/#/directory');
+  await addPlayer(page, 'Анна');
+  await page.getByRole('link', { name: 'Настройки', exact: true }).click();
+  const [backup] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Экспорт JSON' }).click(),
+  ]);
+  const exported = await backup.path();
+  await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+  await addPlayer(page, 'Борис');
+  await page.getByRole('link', { name: 'Настройки', exact: true }).click();
+  const picker = page.locator('input[type="file"]');
+  await picker.setInputFiles({
+    name: 'bad.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{'),
+  });
+  await expect(page.getByText('Файл не удалось прочитать как JSON.')).toBeVisible();
+  await picker.setInputFiles(exported);
+  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Изменить игрока Борис' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Настройки', exact: true }).click();
+  await picker.setInputFiles(exported);
+  await page.getByRole('button', { name: 'Заменить данные' }).click();
+  await expect(page.getByRole('status')).toHaveText('Данные восстановлены из файла.');
+  await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Изменить игрока Анна' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Изменить игрока Борис' })).toHaveCount(0);
+});
+
+test('creates doubles teams and honors the selected order of their pair', async ({ page }) => {
+  await page.goto('/#/directory');
+  for (const name of ['Анна', 'Борис', 'Вера', 'Глеб']) await addPlayer(page, name);
+  for (const [team, first, second] of [
+    ['Север', 'Анна', 'Борис'],
+    ['Юг', 'Вера', 'Глеб'],
+  ] as const) {
+    await page.getByLabel('Название команды').fill(team);
+    await page.getByRole('checkbox', { name: first, exact: true }).check();
+    await page.getByRole('checkbox', { name: second, exact: true }).check();
+    await page.getByRole('button', { name: 'Добавить команду' }).click();
+    await expect(page.getByRole('button', { name: `Изменить команду ${team}` })).toBeVisible();
+  }
+  await page.getByRole('link', { name: 'Турниры', exact: true }).click();
+  await page.getByRole('link', { name: 'Новый турнир' }).click();
+  await page.getByLabel('Название', { exact: true }).fill('Парный кубок');
+  await page.getByRole('combobox', { name: 'Разряд', exact: true }).selectOption('doubles');
+  await page
+    .getByRole('combobox', { name: 'Формат', exact: true })
+    .selectOption('single-elimination');
+  await page.getByRole('checkbox', { name: 'Север', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Юг', exact: true }).check();
+  await page
+    .getByRole('combobox', { name: 'Первый игрок · Север' })
+    .selectOption({ label: 'Борис' });
+  await page.getByRole('button', { name: 'Сохранить черновик' }).click();
+  await page.getByRole('button', { name: 'Запустить турнир' }).click();
+  await expect(page.getByText('Борис / Анна', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Матч Север — Юг' }).click();
+  await page.getByRole('button', { name: 'Начинает Север' }).click();
+  await expect(page.getByText('Ходит Борис')).toBeVisible();
+});

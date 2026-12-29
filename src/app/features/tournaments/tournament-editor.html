@@ -1,0 +1,160 @@
+<div class="page-heading">
+  <h1>{{ id() ? 'Настройки черновика' : 'Новый турнир' }}</h1>
+  <a class="button" [routerLink]="id() ? ['/tournaments', id()] : ['/tournaments']">Назад</a>
+</div>
+@if (!id() || current()?.lifecycle === 'draft') {
+<form [formGroup]="form" (ngSubmit)="save()">
+  <fieldset [disabled]="!store.canEdit()">
+    <div class="split">
+      <section class="card">
+        <h2>Параметры</h2>
+        <div class="form-grid">
+          <label>Название <input type="text" formControlName="name" required /></label>
+          <label
+            >Режим
+            <select formControlName="mode">
+              <option value="21">21</option>
+              <option value="501">501</option>
+              <option value="cricket">Крикет</option>
+            </select>
+          </label>
+          <label
+            >Разряд
+            <select formControlName="division" (change)="clearSelections()">
+              <option value="singles">Одиночный (1 × 1)</option>
+              <option value="doubles">Парный (2 × 2)</option>
+            </select>
+          </label>
+          <label
+            >Формат
+            <select formControlName="format">
+              <option value="round-robin">Круговой</option>
+              <option value="single-elimination">Олимпийский</option>
+            </select>
+          </label>
+          <label
+            >Легов до победы
+            <input type="number" formControlName="legsToWin" min="1" step="1" required
+          /></label>
+          @if (form.controls.mode.value === '21') {
+          <label
+            >Лимит штрафов
+            <input type="number" formControlName="penaltyLimit" min="1" step="1" required
+          /></label>
+          } @if (form.controls.format.value === 'single-elimination') {
+          <label class="choice"
+            ><input type="checkbox" formControlName="thirdPlace" /> Матч за третье место</label
+          >
+          }
+        </div>
+      </section>
+      <section class="card">
+        <h2>Участники</h2>
+        @if (form.controls.division.value === 'singles') {
+        <div class="choice-grid">
+          @for (player of players(); track player.id) {
+          <label class="choice">
+            <input
+              type="checkbox"
+              #selected
+              [checked]="playerSelected(player.id)"
+              (change)="selectPlayer(player.id, selected.checked)"
+            />
+            {{ player.name }}
+          </label>
+          } @empty {
+          <a class="button" routerLink="/directory">Добавить игроков</a>
+          }
+        </div>
+        } @else { @for (team of teams(); track team.id) {
+        <div class="team-option">
+          <label class="choice">
+            <input
+              type="checkbox"
+              #selected
+              [checked]="!!teamEntry(team.id)"
+              [disabled]="team.options.length < 2 && !teamEntry(team.id)"
+              (change)="selectTeam(team.id, selected.checked)"
+            />
+            {{ team.name }}{{ team.options.length < 2 ? ' (нужно два активных игрока)' : '' }}
+          </label>
+          @if (teamEntry(team.id); as entry) {
+          <div class="form-grid">
+            <label
+              >Первый игрок · {{ team.name }}
+              <select
+                #first
+                [value]="entry.playerIds[0]"
+                (change)="changePair(team.id, 0, first.value)"
+              >
+                @for (player of team.options; track player.id) {
+                <option [value]="player.id" [selected]="entry.playerIds[0] === player.id">
+                  {{ player.name }}
+                </option>
+                }
+              </select>
+            </label>
+            <label
+              >Второй игрок · {{ team.name }}
+              <select
+                #second
+                [value]="entry.playerIds[1]"
+                (change)="changePair(team.id, 1, second.value)"
+              >
+                @for (player of team.options; track player.id) {
+                <option [value]="player.id" [selected]="entry.playerIds[1] === player.id">
+                  {{ player.name }}
+                </option>
+                }
+              </select>
+            </label>
+          </div>
+          }
+        </div>
+        } @empty {
+        <a class="button" routerLink="/directory">Добавить команды</a>
+        } } @if (entries().length) {
+        <h3>Порядок жеребьёвки</h3>
+        <ol class="record-list">
+          @for (entry of entries(); track entry.id; let index = $index) {
+          <li>
+            <strong>{{ index + 1 }}. {{ entryName(entry) }}</strong>
+            <div class="actions">
+              <button
+                type="button"
+                [disabled]="index === 0"
+                [attr.aria-label]="'Поднять ' + entryName(entry)"
+                (click)="move(index, -1)"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                [disabled]="index === entries().length - 1"
+                [attr.aria-label]="'Опустить ' + entryName(entry)"
+                (click)="move(index, 1)"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                [attr.aria-label]="'Убрать ' + entryName(entry)"
+                (click)="remove(entry.id)"
+              >
+                Убрать
+              </button>
+            </div>
+          </li>
+          }
+        </ol>
+        }
+      </section>
+    </div>
+    <div class="actions form-footer">
+      <button type="submit" class="primary">Сохранить черновик</button>
+    </div>
+  </fieldset>
+</form>
+} @else {
+<p class="notice">Этот черновик недоступен.</p>
+}

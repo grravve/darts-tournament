@@ -1,16 +1,68 @@
-<section class="panel" aria-labelledby="density-title">
-  <h1 id="density-title">Масштаб интерфейса</h1>
-  <p>Выберите удобный размер элементов управления для вашего экрана.</p>
-  <div class="density-grid" role="group" aria-label="Размер элементов">
-    @for (density of densities; track density) {
-    <button
-      type="button"
-      [attr.aria-pressed]="density === store.density()"
-      (click)="store.selectDensity(density)"
-    >
-      {{ labels[density] }}
-    </button>
+<div class="page-heading"><h1>Настройки</h1></div>
+<div class="settings-grid">
+  <section class="card" aria-labelledby="density-title">
+    <h2 id="density-title">Масштаб интерфейса</h2>
+    <div class="density-grid" role="group" aria-label="Размер элементов">
+      @for (density of densities; track density) {
+      <button
+        type="button"
+        [disabled]="!store.canEdit()"
+        [attr.aria-pressed]="density === store.density()"
+        (click)="store.selectDensity(density)"
+      >
+        {{ labels[density] }}
+      </button>
+      }
+    </div>
+  </section>
+  <section class="card">
+    <h2>Данные приложения</h2>
+    <div class="actions">
+      <button class="primary" type="button" [disabled]="!store.canEdit()" (click)="download()">
+        Экспорт JSON
+      </button>
+      <button
+        type="button"
+        [disabled]="store.phase() === 'loading' || store.busy()"
+        (click)="picker.click()"
+      >
+        Импорт JSON
+      </button>
+      <input
+        #picker
+        type="file"
+        accept=".json,application/json"
+        hidden
+        (change)="selectFile(picker, replacement)"
+      />
+    </div>
+    @if (importError(); as error) {
+    <p class="notice" role="alert">{{ error }}</p>
+    } @if (feedback(); as message) {
+    <p role="status">{{ message }}</p>
     }
+  </section>
+</div>
+<dialog #replacement (close)="selected.set(null)" aria-labelledby="import-title">
+  <h2 id="import-title">Заменить данные приложения?</h2>
+  @if (selected(); as file) {
+  <p>
+    Турниры, справочник и настройки будут восстановлены из файла
+    <strong>{{ file.filename }}</strong>.
+  </p>
+  @if (store.error(); as error) {
+  <p class="notice" role="alert">{{ error }}</p>
+  }
+  <div class="actions">
+    <button type="button" [disabled]="store.busy()" (click)="replacement.close()">Отмена</button>
+    <button
+      class="primary"
+      type="button"
+      [disabled]="store.busy()"
+      (click)="importFile(replacement)"
+    >
+      Заменить данные
+    </button>
   </div>
-  <p role="status">{{ store.message() }}</p>
-</section>
+  }
+</dialog>

@@ -2,16 +2,14 @@
   --tap-target: 64px;
   --base-font: 17px;
   min-height: 100dvh;
-  display: grid;
-  grid-template-rows: auto 1fr;
-  gap: clamp(20px, 4vw, 56px);
-  padding: clamp(16px, 4vw, 64px);
   font-size: var(--base-font);
 }
+
 .shell[data-density='standard'] {
   --tap-target: 48px;
   --base-font: 16px;
 }
+
 .shell[data-density='large'] {
   --tap-target: 80px;
   --base-font: 20px;

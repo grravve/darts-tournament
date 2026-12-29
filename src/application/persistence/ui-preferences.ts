@@ -3,5 +3,4 @@ export type Density = (typeof DENSITIES)[number];
 
 export interface UiPreferencesRepository {
   loadDensity(): Density;
-  saveDensity(density: Density): void;
 }

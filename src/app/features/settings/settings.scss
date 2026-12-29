@@ -1,6 +1,4 @@
-:host {
+.settings-grid {
   display: grid;
-  align-content: center;
-  justify-items: center;
-  width: 100%;
+  gap: var(--gap);
 }

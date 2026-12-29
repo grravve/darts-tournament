@@ -9,7 +9,7 @@ for (const [width, height] of [
 ] as const) {
   test(`touch controls at ${width} × ${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await page.goto('/');
+    await page.goto('/#/settings');
     const large = page.getByRole('button', { name: 'Крупный' });
     await large.tap();
     await expect(large).toHaveAttribute('aria-pressed', 'true');

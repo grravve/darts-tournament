@@ -1,7 +1,29 @@
-<main class="shell" [attr.data-density]="store.density()">
+<div class="shell" [attr.data-density]="store.density()">
   <header class="header">
-    <div class="wordmark"><span aria-hidden="true" class="mark">◎</span> Darts Tournament</div>
-    <span class="stage">Angular · 0.2</span>
+    <a class="wordmark" routerLink="/tournaments">
+      <span class="mark" aria-hidden="true">◎</span> Darts Tournament
+    </a>
+    <nav aria-label="Основная навигация">
+      <a routerLink="/tournaments" routerLinkActive="current" ariaCurrentWhenActive="page"
+        >Турниры</a
+      >
+      <a routerLink="/directory" routerLinkActive="current" ariaCurrentWhenActive="page"
+        >Справочник</a
+      >
+      <a routerLink="/history" routerLinkActive="current" ariaCurrentWhenActive="page">История</a>
+      <a routerLink="/settings" routerLinkActive="current" ariaCurrentWhenActive="page"
+        >Настройки</a
+      >
+    </nav>
+    <button class="fullscreen" type="button" (click)="fullscreen()">На весь экран</button>
   </header>
-  <router-outlet />
-</main>
+  <main class="workspace" [attr.aria-busy]="store.busy()">
+    @if (store.error() || fullscreenError(); as message) {
+    <p class="notice" role="alert">{{ message }}</p>
+    } @if (store.phase() === 'loading') {
+    <p role="status">Загрузка данных…</p>
+    } @else {
+    <router-outlet />
+    }
+  </main>
+</div>

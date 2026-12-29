@@ -11,8 +11,4 @@ export class BrowserUiPreferences implements UiPreferencesRepository {
     const saved = globalThis.localStorage.getItem(KEY);
     return DENSITIES.find((value) => saved === value) ?? 'touch';
   }
-
-  saveDensity(density: Density): void {
-    globalThis.localStorage.setItem(KEY, density);
-  }
 }
