@@ -11,6 +11,14 @@ export interface MatchSettings {
   readonly legsToWin: number;
 }
 
+export function validMatchSettings({ game, legsToWin }: MatchSettings): boolean {
+  return (
+    Number.isSafeInteger(legsToWin) &&
+    legsToWin > 0 &&
+    (game.mode !== '21' || (Number.isSafeInteger(game.penaltyLimit) && game.penaltyLimit > 0))
+  );
+}
+
 export interface MatchParticipant {
   readonly id: string;
   readonly playerIds: readonly [string] | readonly [string, string];

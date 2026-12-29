@@ -4,6 +4,7 @@ import type { TurnInput } from '../games/turn-input';
 import { err, ok } from '../shared/result';
 import type { Result } from '../shared/result';
 import type { BySide, Side } from '../shared/side';
+import { validMatchSettings } from './match';
 import type {
   LegRecord,
   MatchError,
@@ -35,9 +36,7 @@ export function replayMatch(
 ): Result<MatchView, MatchError> {
   if (!validLineup(match.participants)) return err('INVALID_LINEUP');
   const { legsToWin, game } = settings;
-  if (!positiveInteger(legsToWin) || (game.mode === '21' && !positiveInteger(game.penaltyLimit))) {
-    return err('INVALID_MATCH_SETTINGS');
-  }
+  if (!validMatchSettings(settings)) return err('INVALID_MATCH_SETTINGS');
   const firstLeg = match.legs[0];
   if (!firstLeg || (firstLeg.openingSide !== 'A' && firstLeg.openingSide !== 'B')) {
     return err('INVALID_HISTORY');
@@ -174,8 +173,4 @@ function validLineup({ A, B }: BySide<MatchParticipant>): boolean {
     (A.playerIds.length === 1 || A.playerIds.length === 2) &&
     new Set(players).size === players.length
   );
-}
-
-function positiveInteger(value: number): boolean {
-  return Number.isSafeInteger(value) && value > 0;
 }
