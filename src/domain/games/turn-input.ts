@@ -1,4 +1,4 @@
-import { dartPoints } from './dart';
+import { readDartPoints } from './dart';
 import type { Dart } from './dart';
 import type { Result } from '../shared/result';
 import { err, ok } from '../shared/result';
@@ -30,11 +30,11 @@ export function completeTurnPoints(
     return isPossibleTurnTotal(input.points) ? ok(input.points) : err('INVALID_TURN');
   }
   if (input.darts.length !== 3) return err('INVALID_TURN');
-  try {
-    const scores = input.darts.map(dartPoints);
-    if (!scores.every((value) => Number.isInteger(value))) return err('INVALID_DART');
-    return ok(scores.reduce((sum, score) => sum + score, 0));
-  } catch {
-    return err('INVALID_DART');
+  let total = 0;
+  for (const dart of input.darts) {
+    const points = readDartPoints(dart);
+    if (!points.success) return points;
+    total += points.value;
   }
+  return ok(total);
 }

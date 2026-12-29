@@ -1,3 +1,6 @@
+import { err, ok } from '../shared/result';
+import type { Result } from '../shared/result';
+
 export type Dart =
   | { readonly kind: 'miss' }
   | { readonly kind: 'number'; readonly sector: number; readonly multiplier: 1 | 2 | 3 }
@@ -16,5 +19,14 @@ export function dartPoints(dart: Dart): number {
       }
       if (![1, 2, 3].includes(dart.multiplier)) throw new RangeError('Invalid multiplier');
       return dart.sector * dart.multiplier;
+  }
+}
+
+export function readDartPoints(dart: Dart): Result<number, 'INVALID_DART'> {
+  try {
+    const points = dartPoints(dart);
+    return Number.isInteger(points) ? ok(points) : err('INVALID_DART');
+  } catch {
+    return err('INVALID_DART');
   }
 }
