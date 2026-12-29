@@ -1,0 +1,16 @@
+<section class="panel" aria-labelledby="density-title">
+  <h1 id="density-title">Масштаб интерфейса</h1>
+  <p>Выберите удобный размер элементов управления для вашего экрана.</p>
+  <div class="density-grid" role="group" aria-label="Размер элементов">
+    @for (density of densities; track density) {
+    <button
+      type="button"
+      [attr.aria-pressed]="density === store.density()"
+      (click)="store.selectDensity(density)"
+    >
+      {{ labels[density] }}
+    </button>
+    }
+  </div>
+  <p role="status">{{ store.message() }}</p>
+</section>

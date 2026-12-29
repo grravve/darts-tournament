@@ -1,0 +1,78 @@
+{
+  "name": "darts-tournament",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Offline darts tournament manager",
+  "type": "module",
+  "main": "electron/main/main.cjs",
+  "scripts": {
+    "dev": "ng serve --host 127.0.0.1",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json",
+    "build": "ng build",
+    "preview": "node scripts/preview.mjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "ng test --watch=false",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "desktop": "npm run build && electron .",
+    "package:linux": "npm run build && electron-builder --linux AppImage",
+    "package:win": "npm run build && electron-builder --win nsis",
+    "test:ui": "npm run build && playwright test"
+  },
+  "build": {
+    "appId": "local.dartstournament.app",
+    "productName": "Darts Tournament",
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Game"
+    },
+    "win": {
+      "target": "nsis"
+    }
+  },
+  "dependencies": {
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
+    "@angular/router": "22.3.4",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.8.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "angular-eslint": "22.9.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "http-server": "^14.1.1",
+    "jsdom": "^29.0.0",
+    "prettier": "^3.10.3",
+    "sass": "^1.90.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || ^26.0.0"
+  }
+}
