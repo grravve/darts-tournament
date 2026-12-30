@@ -237,3 +237,21 @@
     }
   }
 }
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--mist);
+  strong {
+    font-size: 1.35em;
+    color: var(--accent);
+  }
+  small {
+    flex-basis: 100%;
+    color: var(--muted);
+  }
+}

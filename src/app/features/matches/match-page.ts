@@ -4,6 +4,7 @@ import type { MatchCommand } from '../../../application/app-command';
 import type { MatchAction } from '../../../application/match-action';
 import { dartPoints } from '../../../domain/games/dart';
 import { previewTurn } from '../../../domain/games/game-engine';
+import { suggest501 } from '../../../domain/games/game501/guide';
 import { replayMatch } from '../../../domain/matches/match-engine';
 import type { Side } from '../../../domain/shared/side';
 import { projectTournament } from '../../../domain/tournaments/tournament-engine';
@@ -75,6 +76,19 @@ export class MatchPage {
   protected readonly draftPoints = computed(() =>
     this.draft().reduce((sum, dart) => sum + dartPoints(dart), 0),
   );
+  protected readonly hint = computed(() => {
+    const match = this.match();
+    if (
+      match?.status !== 'inProgress' ||
+      match.draft.status !== 'incomplete' ||
+      this.tournament()?.lifecycle === 'archived'
+    )
+      return null;
+    const game = match.draft.outcome.state;
+    return game.mode === '501'
+      ? suggest501(game.remaining[match.side], 3 - this.draft().length)
+      : null;
+  });
   protected readonly hasHistory = computed(
     () => this.play()?.legs.some(({ turns }) => turns.length > 0) ?? false,
   );

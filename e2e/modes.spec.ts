@@ -74,13 +74,23 @@ test('501 requires a double for checkout and automatically records a bust', asyn
   );
   await page.goto(route);
   await expect(page.getByText('40 : 501')).toBeVisible();
+  const hint = page.getByLabel('Подсказка 501');
+  await expect(hint).toContainText('Закрытие D20');
+  await page.getByRole('button', { name: 'Сектор 20', exact: true }).click();
+  await expect(hint).toContainText('Осталось 20');
+  await expect(hint).toContainText('Закрытие D10');
+  await page.getByRole('button', { name: 'Отменить бросок' }).click();
+  await expect(hint).toContainText('Закрытие D20');
   await page.getByRole('button', { name: 'x3', exact: true }).click();
   await page.getByRole('button', { name: 'Сектор 20', exact: true }).click();
   await expect(page.getByText('Перебор.', { exact: false })).toBeVisible();
+  await expect(hint).toContainText('Осталось 501');
+  await expect(hint).toContainText('T20 → T20 → T20');
   await page.getByRole('button', { name: 'Отменить бросок' }).click();
   await page.getByRole('button', { name: 'x2', exact: true }).click();
   await page.getByRole('button', { name: 'Сектор 20', exact: true }).click();
   await expect(page.getByText('Победитель · Анна')).toBeVisible();
+  await expect(hint).toHaveCount(0);
 });
 
 test('Cricket shows marks and finishes when the last Bull closes', async ({ page }) => {
@@ -266,4 +276,28 @@ test('legacy drafts round up to a whole egg and save only whole eggs', async ({ 
   await save.click();
   await edit.click();
   await expect(eggs).toHaveValue('4');
+});
+
+test('501 switches from a finish to setup after a miss and restores it on undo', async ({
+  page,
+}) => {
+  const turns = [180, 0, 151, 0].map((points, index): TurnRecord => ({
+    side: index % 2 === 0 ? 'A' : 'B',
+    playerId: id(index % 2 === 0 ? 1 : 2),
+    input: { kind: 'total', points },
+  }));
+  await page.addInitScript(
+    (data) => localStorage.setItem('darts.app-state', data),
+    preparedMatch({ mode: '501' }, turns),
+  );
+  await page.goto(route);
+  const hint = page.getByLabel('Подсказка 501');
+  await expect(hint).toContainText('T20 → T20 → Bull');
+  await page.getByRole('button', { name: '0', exact: true }).click();
+  await expect(hint).toContainText('Оставьте 50');
+  await expect(hint.locator('strong')).toHaveText('T20 → T20');
+  await page.getByRole('button', { name: 'Отменить бросок' }).click();
+  await expect(hint).toContainText('T20 → T20 → Bull');
+  await page.setViewportSize({ width: 320, height: 720 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });

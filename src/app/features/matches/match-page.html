@@ -135,13 +135,14 @@
   } @else if (match(); as current) {
   <section class="card turn-panel">
     <div class="card-heading">
-      @switch (current.status) {
-      @case ('inProgress') { <h2>Подход</h2>
-      <p aria-live="polite">Ход игрока <strong>{{ playerName(current.playerId) }}</strong></p> }
-      @case ('betweenLegs') { <h2>Перерыв между легами</h2> }
-      @case ('completed') { <h2>Матч завершён</h2> }
-      }
-      @if (tournament()?.lifecycle !== 'archived') {
+      @switch (current.status) { @case ('inProgress') {
+      <h2>Подход</h2>
+      <p aria-live="polite">Ход игрока <strong>{{ playerName(current.playerId) }}</strong></p>
+      } @case ('betweenLegs') {
+      <h2>Перерыв между легами</h2>
+      } @case ('completed') {
+      <h2>Матч завершён</h2>
+      } } @if (tournament()?.lifecycle !== 'archived') {
       <button
         type="button"
         class="undo-dart"
@@ -160,12 +161,22 @@
       <strong>{{ dartLabel(dart) }}</strong>
       } @empty {
       <span>Выберите сектор</span>
-      }
-      @if (draft().length) {
+      } @if (draft().length) {
       <span class="draft-total">Сумма бросков <b>{{ draftPoints() }}</b></span>
       }
     </div>
-    @if (bust()) {
+    @if (hint(); as plan) {
+    <div class="hint" role="status" aria-label="Подсказка 501">
+      <span
+        >Осталось <b>{{ plan.remaining }}</b> · @switch (plan.goal) { @case ('finish') { Закрытие }
+        @case ('setup') { Оставьте {{ plan.leave }} } @case ('score') { Набор очков } }
+      </span>
+      <strong>
+        @for (dart of plan.darts; track $index) { {{ dartLabel(dart) }}{{ $last ? '' : ' → ' }} }
+      </strong>
+      <small>T — утроение · D — удвоение · Bull — 50</small>
+    </div>
+    } @if (bust()) {
     <p role="status">Перебор. Счёт остался прежним.</p>
     } @if (current.draft.status !== 'incomplete') {
     <p role="status">Чтобы завершить сохранённый подход, отмените и повторите последний бросок.</p>
