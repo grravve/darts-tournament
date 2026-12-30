@@ -10,10 +10,11 @@ import { projectTournament } from '../../../domain/tournaments/tournament-engine
 import { eggCount, penaltyMarks } from '../../shared/eggs';
 import { dartLabel, FIXTURE_STATUSES, MODES } from '../../shared/labels';
 import { AppStore } from '../../state/app-store';
+import { SectorGrid } from './sector-grid';
 
 @Component({
   selector: 'app-match-page',
-  imports: [RouterLink],
+  imports: [RouterLink, SectorGrid],
   templateUrl: './match-page.html',
   styleUrl: './match-page.scss',
 })
@@ -21,7 +22,6 @@ export class MatchPage {
   readonly id = input.required<string>();
   readonly fixtureId = input.required<string>();
   protected readonly store = inject(AppStore);
-  protected readonly sectors = Array.from({ length: 20 }, (_, index) => index + 1);
   protected readonly targets = [20, 19, 18, 17, 16, 15, 'bull'] as const;
   protected readonly sides = ['A', 'B'] as const;
   protected readonly modes = MODES;

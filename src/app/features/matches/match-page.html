@@ -184,17 +184,12 @@
         </button>
         }
       </div>
-      <div class="dart-grid" role="group" aria-label="Секторы">
-        @for (sector of sectors; track sector) {
-        <button
-          type="button"
-          [attr.aria-label]="'Сектор ' + sector"
-          (click)="act({ kind: 'dart', dart: { kind: 'number', sector, multiplier: multiplier() } }, correction)"
-        >
-          {{ sector }}
-        </button>
-        }
-      </div>
+      <app-sector-grid
+        [touchMode]="store.density() === 'touch'"
+        [disabled]="entryDisabled"
+        [multiplier]="multiplier()"
+        (dart)="act({ kind: 'dart', dart: $event }, correction)"
+      />
       <div class="multiplier">
         <button type="button" (click)="act({ kind: 'dart', dart: { kind: 'miss' } }, correction)">
           0
@@ -213,7 +208,11 @@
         </button>
       </div>
     </fieldset>
-    } } @else if (current.status === 'betweenLegs') {
+    @if (store.density() === 'touch') {
+    <p id="sector-gesture-hint" class="sector-gesture-hint">
+      Удерживайте число и ведите влево для ×2 или вправо для ×3.
+    </p>
+    } } } @else if (current.status === 'betweenLegs') {
     <button type="button" class="primary" [disabled]="!editable()" (click)="nextLeg(correction)">
       Начать следующий лег
     </button>

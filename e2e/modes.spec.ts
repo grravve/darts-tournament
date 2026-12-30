@@ -8,7 +8,11 @@ import { encodeState } from '../src/infrastructure/persistence/state-envelope';
 const date = '2026-12-29T12:00:00.000Z';
 const id = (value: number) => `00000000-0000-4000-8000-${String(value).padStart(12, '0')}`;
 
-function preparedMatch(game: GameConfig, turns: readonly TurnRecord[]) {
+function preparedMatch(
+  game: GameConfig,
+  turns: readonly TurnRecord[],
+  density: AppState['settings']['density'] = 'touch',
+) {
   const players = [
     { id: id(1), name: 'Анна', createdAt: date },
     { id: id(2), name: 'Борис', createdAt: date },
@@ -25,7 +29,7 @@ function preparedMatch(game: GameConfig, turns: readonly TurnRecord[]) {
     players,
     teams: [],
     statistics: {},
-    settings: { density: 'touch' },
+    settings: { density },
     tournaments: [
       {
         id: id(3),
@@ -184,6 +188,106 @@ test('multipliers apply only to the next sector and can be deselected', async ({
   await expect(sum).toHaveCount(0);
   await expect(page.locator('.history-leg li span')).toHaveText('D20 · 20 · 20');
   await expect(page.locator('.threshold strong')).toHaveText('80');
+});
+
+test('touch mode records one throw on release and cancels abandoned holds', async ({ page }) => {
+  await page.addInitScript(
+    (data) => localStorage.setItem('darts.app-state', data),
+    preparedMatch({ mode: '21', penaltyLimit: 15 }, []),
+  );
+  await page.goto(route);
+  const sector = page.getByRole('button', { name: 'Сектор 20', exact: true });
+  const picker = page.locator('.sector-picker');
+  const darts = page.locator('.dart-strip strong');
+  await sector.scrollIntoViewIfNeeded();
+  const box = (await sector.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(picker.locator('span')).toHaveText(['×2', '×3']);
+  await page.mouse.up();
+  await expect(picker).toHaveCount(0);
+  await expect(darts).toHaveCount(0);
+
+  await page.mouse.down();
+  await expect(picker).toBeVisible();
+  await page.mouse.move(x - 24, y);
+  await expect(picker.locator('.chosen')).toHaveText('×2');
+  await expect(darts).toHaveCount(0);
+  await page.mouse.up();
+  await expect(darts).toHaveText(['D20']);
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(picker).toBeVisible();
+  await page.mouse.move(x + 24, y);
+  await expect(picker.locator('.chosen')).toHaveText('×3');
+  await page.mouse.up();
+  await expect(darts).toHaveText(['D20', 'T20']);
+  await expect(picker).toHaveCount(0);
+
+  await sector.press('Enter');
+  await expect(page.locator('.history-leg li span')).toHaveText('D20 · T20 · 20');
+});
+
+test('a finger can choose ×2 on an edge sector in the mobile layout', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(
+    (data) => localStorage.setItem('darts.app-state', data),
+    preparedMatch({ mode: '21', penaltyLimit: 15 }, []),
+  );
+  await page.goto(route);
+  const sector = page.getByRole('button', { name: 'Сектор 1', exact: true });
+  await sector.scrollIntoViewIfNeeded();
+  const box = (await sector.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: box.x + 8, y: box.y + box.height / 2 }],
+  });
+  const double = page.locator('.sector-picker .double');
+  await expect(double).toBeVisible();
+  await expect(double).toHaveCSS('opacity', '1');
+  const target = (await double.boundingBox())!;
+  expect(target.x).toBeGreaterThanOrEqual(0);
+  expect(target.width).toBeGreaterThanOrEqual(48);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchMove',
+    touchPoints: [{ x: target.x + target.width / 2, y: target.y + target.height / 2 }],
+  });
+  await expect(double).toHaveClass(/chosen/);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  const darts = page.locator('.dart-strip strong');
+  await expect(darts).toHaveText(['D1']);
+
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: box.x + 8, y: box.y + box.height / 2 }],
+  });
+  await expect(double).toBeVisible();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+  await expect(double).toHaveCount(0);
+  await expect(darts).toHaveText(['D1']);
+  await sector.tap();
+  await expect(darts).toHaveText(['D1', '1']);
+});
+
+test('standard mode keeps the regular sector click after a hold', async ({ page }) => {
+  await page.addInitScript(
+    (data) => localStorage.setItem('darts.app-state', data),
+    preparedMatch({ mode: '21', penaltyLimit: 15 }, [], 'standard'),
+  );
+  await page.goto(route);
+  const sector = page.getByRole('button', { name: 'Сектор 20', exact: true });
+  await sector.hover();
+  await page.clock.install();
+  await page.mouse.down();
+  await page.clock.runFor(300);
+  await expect(page.locator('.sector-picker')).toBeHidden();
+  await page.mouse.up();
+  await expect(page.locator('.dart-strip strong')).toHaveText(['20']);
 });
 
 test('five eggs fit in one row for each side, with more on a second row', async ({ page }) => {

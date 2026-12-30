@@ -153,8 +153,7 @@
   gap: 0;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.multiplier button,
-.dart-grid button {
+.multiplier button {
   padding-inline: 3px;
   min-height: calc(var(--tap-target) + 12px);
   font-size: 1.45em;
@@ -162,18 +161,8 @@
 .factors {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.dart-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(48px, 1fr));
-  gap: 6px;
-  margin-block: 8px;
-}
-.dart-grid button {
-  background: var(--surface);
-  box-shadow: var(--control);
-  border-color: #e4dbd1;
-  border-radius: 16px;
-  font-weight: 550;
+.sector-gesture-hint {
+  font-size: 0.85em;
 }
 .form-footer,
 .total-entry .actions {
@@ -203,11 +192,6 @@
     margin-inline: auto;
   }
 }
-@container (max-width: 263px) {
-  .dart-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
 @media (min-width: 801px) and (min-height: 680px) {
   .game-overview {
     position: sticky;
@@ -229,11 +213,5 @@
 @media (max-height: 850px) {
   .turn-panel {
     padding: 12px;
-  }
-  @container (min-width: 516px) {
-    .dart-grid {
-      grid-template-columns: repeat(10, 1fr);
-      gap: 4px;
-    }
   }
 }
