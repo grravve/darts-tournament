@@ -1,6 +1,6 @@
 # Darts Tournament
 
-Локальное приложение для турниров по дартсу. Версия 0.4.1 — Angular 22.3.4 (CLI 22.3.2), чистый TypeScript + Electron для Linux и Windows.
+Локальное приложение для турниров по дартсу. Версия 0.4.2 — Angular 22.3.4 (CLI 22.3.2), чистый TypeScript + Electron для Linux и Windows.
 
 ## Запуск
 

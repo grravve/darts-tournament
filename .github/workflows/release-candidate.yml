@@ -2,6 +2,11 @@ name: Desktop RC
 on:
   push:
     branches: ['release/*']
+  pull_request:
+    branches: ['release/*']
+    paths:
+      - .github/workflows/release-candidate.yml
+      - scripts/smoke-desktop.mjs
   workflow_dispatch:
 
 permissions:
@@ -17,7 +22,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$GITHUB_REF" =~ ^refs/heads/release/((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]
+          ref=${GITHUB_BASE_REF:+refs/heads/$GITHUB_BASE_REF}
+          [[ "${ref:-$GITHUB_REF}" =~ ^refs/heads/release/((0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]
           version="${BASH_REMATCH[1]}-rc.$GITHUB_RUN_NUMBER"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "RC $version · $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
@@ -36,6 +42,7 @@ jobs:
   build:
     needs: verify
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -57,7 +64,20 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx --no-install electron-builder ${{ matrix.target }} --x64 --publish never
+      - name: Smoke test packaged Electron (Linux)
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        env:
+          DARTS_DESKTOP_EXE: ${{ github.workspace }}/release/linux-unpacked/darts-tournament
+        run: xvfb-run -a node scripts/smoke-desktop.mjs
+      - name: Smoke test packaged Electron (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        env:
+          DARTS_DESKTOP_EXE: ${{ github.workspace }}/release/win-unpacked/Darts Tournament.exe
+        run: node scripts/smoke-desktop.mjs
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: darts-${{ needs.verify.outputs.version }}-${{ matrix.os }}-${{ github.sha }}-attempt-${{ github.run_attempt }}
           path: release/${{ matrix.installer }}
