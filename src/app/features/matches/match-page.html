@@ -1,73 +1,120 @@
-<div class="page-heading">
+<div class="match-heading">
+  <a class="button" [routerLink]="['/tournaments', id()]"
+    ><span aria-hidden="true">←</span> К турниру</a
+  >
+  @if (tournament(); as item) {
   <div>
-    <a class="button" [routerLink]="['/tournaments', id()]">К турниру</a>
-    <h1>Матч</h1>
-    @if (tournament(); as item) {
-    <p>
-      {{ item.name }} · {{ modes[item.config.game.mode] }} · До {{ item.config.legsToWin }}
-      выигранных легов
-    </p>
-    }
+    <h1>Матч · {{ modes[item.config.game.mode] }}</h1>
+    <p>{{ item.name }} · Легов до победы — {{ item.config.legsToWin }}</p>
   </div>
+  }
 </div>
 @if (position(); as fixture) {
 <div class="game-layout">
-  <section class="card scoreboard" aria-label="Табло матча">
-    <div class="card-heading">
-      <h2>Счёт</h2>
-      <span class="status">{{ fixtureStatus[fixture.status] }}</span>
-    </div>
-    <div class="score-sides">
-      @for (side of sides; track side) {
-      <div class="score-side" [class.turn-side]="throwingSide() === side">
-        <h3>{{ name(fixture.participantIds[side]) }}</h3>
-        <strong class="big-score">{{ match()?.legsWon?.[side] ?? 0 }}</strong>
-        <span>Леги</span>
-      </div>
-      }
-    </div>
-    @if (match(); as current) { @let game = current.game; @switch (game.mode) { @case ('21') {
-    <div class="mode-summary">
-      <span>Порог <strong>{{ game.threshold }}</strong></span>
-      <span
-        >Штрафы <strong>{{ game.penalties.A }} : {{ game.penalties.B }}</strong> / {{
-        game.penaltyLimit }}</span
-      >
-    </div>
-    } @case ('501') {
-    <div class="mode-summary">
-      <span>Остаток <strong>{{ game.remaining.A }} : {{ game.remaining.B }}</strong></span>
-    </div>
-    } @case ('cricket') {
-    <table class="cricket">
-      <thead>
-        <tr>
-          <th scope="col">Сектор</th>
-          <th scope="col">{{ name(fixture.participantIds.A) }}</th>
-          <th scope="col">{{ name(fixture.participantIds.B) }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (target of targets; track target) {
-        <tr>
-          <th scope="row">{{ target === 'bull' ? 'Bull' : target }}</th>
-          <td>{{ game.marks.A[target] }} / 3</td>
-          <td>{{ game.marks.B[target] }} / 3</td>
-        </tr>
+  <div class="game-overview">
+    <section class="card scoreboard" aria-label="Табло матча">
+      @let state = match(); @let scoring = state?.game;
+      <div class="card-heading">
+        @if (scoring?.mode === '21') {
+        <h2 class="threshold">Порог <strong>{{ scoring.threshold }}</strong></h2>
+        } @else {
+        <h2>Счёт</h2>
         }
-        <tr>
-          <th scope="row">Очки</th>
-          <td>{{ game.points.A }}</td>
-          <td>{{ game.points.B }}</td>
-        </tr>
-      </tbody>
-    </table>
-    } } @if (current.status === 'completed') {
-    <p role="status">
-      Победитель · <strong>{{ name(fixture.participantIds[current.winner]) }}</strong>
-    </p>
-    } }
-  </section>
+        <span class="status">{{ fixtureStatus[fixture.status] }}</span>
+      </div>
+      <div class="score-sides">
+        @for (side of sides; track side) {
+        <div class="score-side" [class.turn-side]="throwingSide() === side">
+          <h3>{{ name(fixture.participantIds[side]) }}</h3>
+          @if (scoring?.mode === '21') {
+          <div
+            class="marks"
+            role="img"
+            [attr.aria-label]="'Штрафы: ' + scoring.penalties[side] + ' из ' + scoring.penaltyLimit"
+          >
+            @for (stage of penaltyMarks()[side]; track $index) {
+            <svg viewBox="0 0 48 48" aria-hidden="true">
+              <path d="M12 36L36 12" />
+              @if (stage >= 2) {
+              <path d="M12 12L36 36" />
+              } @if (stage === 3) {
+              <circle cx="24" cy="24" r="21" />
+              }
+            </svg>
+            } @empty {
+            <span aria-hidden="true">—</span>
+            }
+          </div>
+          }
+          <span class="legs">Леги · {{ state?.legsWon?.[side] ?? 0 }}</span>
+        </div>
+        }
+      </div>
+      @if (state; as current) { @let game = current.game; @switch (game.mode) { @case ('21') {
+      <div class="limit">Лимит штрафов · {{ game.penaltyLimit }}</div>
+      } @case ('501') {
+      <div class="mode-summary">
+        <span>Остаток <strong>{{ game.remaining.A }} : {{ game.remaining.B }}</strong></span>
+      </div>
+      } @case ('cricket') {
+      <table class="cricket">
+        <thead>
+          <tr>
+            <th scope="col">Сектор</th>
+            <th scope="col">{{ name(fixture.participantIds.A) }}</th>
+            <th scope="col">{{ name(fixture.participantIds.B) }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (target of targets; track target) {
+          <tr>
+            <th scope="row">{{ target === 'bull' ? 'Bull' : target }}</th>
+            <td>{{ game.marks.A[target] }} / 3</td>
+            <td>{{ game.marks.B[target] }} / 3</td>
+          </tr>
+          }
+          <tr>
+            <th scope="row">Очки</th>
+            <td>{{ game.points.A }}</td>
+            <td>{{ game.points.B }}</td>
+          </tr>
+        </tbody>
+      </table>
+      } } @if (current.status === 'completed') {
+      <p role="status">
+        Победитель · <strong>{{ name(fixture.participantIds[current.winner]) }}</strong>
+      </p>
+      } }
+    </section>
+    @if (state?.status === 'inProgress' && scoring?.mode !== 'cricket' && tournament()?.lifecycle
+    !== 'archived') {
+    <form class="card total-entry" (submit)="$event.preventDefault(); submitTotal(correction)">
+      <label for="quick-total">Сумма подхода</label>
+      <div class="actions">
+        <input
+          id="quick-total"
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max="180"
+          step="1"
+          required
+          #points
+          [value]="total()"
+          [disabled]="!editable() || !!draft().length"
+          (input)="total.set(points.value)"
+        />
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="!editable() || !!draft().length || total().trim() === ''"
+        >
+          Записать сумму
+        </button>
+      </div>
+    </form>
+    }
+  </div>
 
   @if (fixture.status === 'ready') {
   <section class="card">
@@ -88,13 +135,15 @@
   } @else if (match(); as current) {
   <section class="card turn-panel">
     @if (current.status === 'inProgress') {
-    <h2>Подход</h2>
-    <p aria-live="polite">Ходит <strong>{{ playerName(current.playerId) }}</strong></p>
+    <div class="card-heading">
+      <h2>Подход</h2>
+      <p aria-live="polite">Ходит <strong>{{ playerName(current.playerId) }}</strong></p>
+    </div>
     <div class="dart-strip" aria-label="Черновик бросков">
       @for (dart of draft(); track $index) {
       <strong>{{ dartLabel(dart) }}</strong>
       } @empty {
-      <span>Черновик пуст.</span>
+      <span>Выберите сектор</span>
       }
     </div>
     @if (current.draft.outcome.resolution === 'bust') {
@@ -106,16 +155,34 @@
     } @if (tournament()?.lifecycle !== 'archived') { @let entryDisabled = !editable() ||
     current.draft.status !== 'incomplete';
     <fieldset [disabled]="entryDisabled">
-      <legend>Множитель</legend>
+      <legend class="sr-only">Множитель</legend>
       <div class="multiplier">
-        <button type="button" [attr.aria-pressed]="multiplier() === 1" (click)="multiplier.set(1)">
-          Одинарный
+        <button
+          type="button"
+          aria-label="Одинарный"
+          [attr.aria-pressed]="multiplier() === 1"
+          (click)="multiplier.set(1)"
+        >
+          <span class="full-label">Одинарный</span
+          ><span class="short-label" aria-hidden="true">×1</span>
         </button>
-        <button type="button" [attr.aria-pressed]="multiplier() === 2" (click)="multiplier.set(2)">
-          Двойной
+        <button
+          type="button"
+          aria-label="Двойной"
+          [attr.aria-pressed]="multiplier() === 2"
+          (click)="multiplier.set(2)"
+        >
+          <span class="full-label">Двойной</span
+          ><span class="short-label" aria-hidden="true">×2</span>
         </button>
-        <button type="button" [attr.aria-pressed]="multiplier() === 3" (click)="multiplier.set(3)">
-          Тройной
+        <button
+          type="button"
+          aria-label="Тройной"
+          [attr.aria-pressed]="multiplier() === 3"
+          (click)="multiplier.set(3)"
+        >
+          <span class="full-label">Тройной</span
+          ><span class="short-label" aria-hidden="true">×3</span>
         </button>
       </div>
       <div class="dart-grid" role="group" aria-label="Секторы">
@@ -164,29 +231,7 @@
         Подтвердить подход
       </button>
     </div>
-    @if (current.game.mode !== 'cricket') {
-    <form class="total-entry" (submit)="$event.preventDefault(); submitTotal(correction)">
-      <label for="quick-total">Сумма подхода</label>
-      <div class="actions">
-        <input
-          id="quick-total"
-          type="number"
-          inputmode="numeric"
-          min="0"
-          max="180"
-          step="1"
-          required
-          #points
-          [value]="total()"
-          [disabled]="!editable() || !!draft().length"
-          (input)="total.set(points.value)"
-        />
-        <button type="submit" [disabled]="!editable() || !!draft().length || total().trim() === ''">
-          Записать сумму
-        </button>
-      </div>
-    </form>
-    } } } @else if (current.status === 'betweenLegs') {
+    } } @else if (current.status === 'betweenLegs') {
     <h2>Перерыв между легами</h2>
     <button type="button" class="primary" [disabled]="!editable()" (click)="nextLeg(correction)">
       Начать следующий лег

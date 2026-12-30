@@ -8,6 +8,10 @@ import { projectTournament } from '../../../domain/tournaments/tournament-engine
 import { dartLabel, FIXTURE_STATUSES, MODES } from '../../shared/labels';
 import { AppStore } from '../../state/app-store';
 
+function penaltyMarks(count: number): number[] {
+  return Array.from({ length: Math.ceil(count / 3) }, (_, index) => Math.min(3, count - index * 3));
+}
+
 @Component({
   selector: 'app-match-page',
   imports: [RouterLink],
@@ -51,6 +55,12 @@ export class MatchPage {
     if (!play || !tournament) return null;
     const match = replayMatch(play, tournament.config);
     return match.success ? match.value : null;
+  });
+  protected readonly penaltyMarks = computed(() => {
+    const game = this.match()?.game;
+    return game?.mode === '21'
+      ? { A: penaltyMarks(game.penalties.A), B: penaltyMarks(game.penalties.B) }
+      : { A: [], B: [] };
   });
   protected readonly editable = computed(
     () => this.tournament()?.lifecycle !== 'archived' && this.store.canEdit(),

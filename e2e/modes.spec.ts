@@ -112,3 +112,42 @@ test('Cricket shows marks and finishes when the last Bull closes', async ({ page
   await page.getByRole('button', { name: 'Подтвердить подход' }).click();
   await expect(page.getByText('Победитель · Анна')).toBeVisible();
 });
+
+test('21 groups penalties per side and reverses the last mark on undo', async ({ page }) => {
+  await page.addInitScript(
+    (data) => localStorage.setItem('darts.app-state', data),
+    preparedMatch({ mode: '21', penaltyLimit: 7 }, []),
+  );
+  await page.goto(route);
+  const marks = page.locator('.marks');
+  await expect(marks.locator('svg')).toHaveCount(0);
+  for (let count = 1; count <= 7; count++) {
+    await page.getByLabel('Сумма подхода').fill('0');
+    await page.getByRole('button', { name: 'Записать сумму' }).click();
+    const side = marks.nth((count - 1) % 2);
+    const penalties = Math.ceil(count / 2);
+    await expect(side).toHaveAccessibleName(`Штрафы: ${penalties} из 7`);
+    await expect(side.locator('svg')).toHaveCount(penalties === 4 ? 2 : 1);
+    await expect(side.locator('path')).toHaveCount(penalties === 1 ? 1 : penalties === 4 ? 3 : 2);
+    await expect(side.locator('circle')).toHaveCount(penalties >= 3 ? 1 : 0);
+  }
+  for (const width of [320, 390, 768, 820, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    expect(
+      await page.locator('button, a, input').evaluateAll((elements) =>
+        elements.every((el) => {
+          const { width, height } = el.getBoundingClientRect();
+          return width >= 48 && height >= 48;
+        }),
+      ),
+    ).toBe(true);
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(page.getByRole('button', { name: 'Подтвердить подход' })).toBeInViewport({
+    ratio: 1,
+  });
+  await page.getByRole('button', { name: 'Отменить последний подход' }).click();
+  await expect(marks.first().locator('svg')).toHaveCount(1);
+  await expect(marks.first().locator('circle')).toHaveCount(1);
+});
