@@ -121,15 +121,20 @@
 
 <section class="section-gap">
   <h2>{{ position.kind === 'round-robin' ? 'Матчи' : 'Олимпийская сетка' }}</h2>
-  <div class="rounds" [class.bracket]="position.kind === 'single-elimination'">
+  @if (position.kind === 'single-elimination') {
+  <app-tournament-bracket
+    [fixtures]="position.fixtures"
+    [names]="names()"
+    [tournamentId]="item.id"
+  />
+  } @else {
+  <div class="rounds">
     @for (group of rounds(); track group.round) {
     <section class="round">
       <h3>Раунд {{ group.round }}</h3>
       @for (match of group.matches; track match.fixture.id) {
       <article class="card fixture">
-        @switch (match.fixture.stage) { @case ('final') { <strong>Финал</strong> } @case
-        ('third-place') { <strong>За третье место</strong> } @case ('tie-break') {
-        <strong>Тай-брейк</strong> } }
+        @if (match.fixture.stage === 'tie-break') { <strong>Тай-брейк</strong> }
         <div class="fixture-side">
           <span>{{ name(match.participantIds.A) }}</span>@if (match.status === 'completed') {
           <b>{{ match.legsWon.A }}</b> }
@@ -152,6 +157,7 @@
     </section>
     }
   </div>
+  }
 </section>
 
 <section class="card section-gap">

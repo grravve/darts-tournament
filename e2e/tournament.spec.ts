@@ -22,10 +22,10 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   const eggs = page.getByLabel('Яиц до проигрыша');
   await expect(eggs).toHaveValue('2');
   await expect(page.locator('#egg-help')).toHaveCount(0);
-  const initialTop = await eggs.evaluate((input) => input.offsetTop);
+  const initialTop = await eggs.evaluate((input: HTMLInputElement) => input.offsetTop);
   await eggs.clear();
   await expect(page.locator('#egg-help')).toBeVisible();
-  expect(await eggs.evaluate((input) => input.offsetTop)).toBe(initialTop);
+  expect(await eggs.evaluate((input: HTMLInputElement) => input.offsetTop)).toBe(initialTop);
   await expect(page.getByRole('button', { name: 'Сохранить черновик' })).toBeDisabled();
   await eggs.fill('1.5');
   await expect(page.getByRole('button', { name: 'Сохранить черновик' })).toBeDisabled();
@@ -159,4 +159,49 @@ test('directory search filters names without changing the team roster', async ({
   await expect(page.getByRole('checkbox', { name: 'Борис' })).toBeVisible();
   await search.clear();
   await expect(page.getByRole('button', { name: 'Изменить игрока Борис' })).toBeVisible();
+});
+
+test('aligns each bracket slot with its two sources, including automatic advances', async ({
+  page,
+}) => {
+  const players = ['Анна', 'Борис', 'Вера', 'Глеб', 'Дарья', 'Егор'];
+  await page.goto('/#/directory');
+  for (const name of players) await addPlayer(page, name);
+  await page.getByRole('link', { name: 'Турниры', exact: true }).click();
+  await page.getByRole('link', { name: 'Новый турнир' }).click();
+  await page.getByLabel('Название', { exact: true }).fill('Кубок');
+  await page.getByLabel('Формат').selectOption('single-elimination');
+  for (const name of players) await page.getByRole('checkbox', { name, exact: true }).check();
+  await page.getByRole('button', { name: 'Сохранить черновик' }).click();
+  await page.getByRole('button', { name: 'Запустить турнир' }).click();
+  const bracket = page.getByRole('region', { name: 'Турнирная сетка' });
+  await expect(bracket.getByText('Проход без игры')).toHaveCount(2);
+  await expect(bracket.locator('.stage').nth(1).locator('.player')).toHaveText([
+    'Анна',
+    '—',
+    'Глеб',
+    '—',
+  ]);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const columns = await bracket.locator('.stage').evaluateAll((stages) =>
+      stages.map((stage) =>
+        Array.from(stage.querySelectorAll('.player'), (player) => {
+          const rect = player.getBoundingClientRect();
+          return rect.top + rect.height / 2;
+        }),
+      ),
+    );
+    expect(columns.map((column) => column.length)).toEqual([8, 4, 2, 1]);
+    columns.slice(1).forEach((column, i) => {
+      const sources = columns[i] ?? [];
+      column.forEach((y, j) => {
+        const midpoint = ((sources[2 * j] ?? NaN) + (sources[2 * j + 1] ?? NaN)) / 2;
+        expect(Math.abs(midpoint - y)).toBeLessThan(1);
+      });
+    });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+  }
 });

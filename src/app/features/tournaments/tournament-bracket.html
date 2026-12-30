@@ -1,0 +1,80 @@
+<div class="bracket" role="region" aria-label="Турнирная сетка" tabindex="0">
+  @for (matches of rounds(); track $index) {
+  <section class="stage">
+    <h3>
+      {{ $last ? 'Финал' : matches.length === 2 ? 'Полуфинал' : '1/' + matches.length + ' финала' }}
+    </h3>
+    <div class="pairs">
+      @for (match of matches; track match.fixture.id) {
+      <article class="pair">
+        @for (side of sides; track side) { @let participant = match.participantIds[side]; @let
+        advanced = (match.status === 'completed' || match.status === 'bye') && match.winnerId ===
+        participant;
+        <div class="slot" [class.advanced]="advanced" [class.empty]="participant === null">
+          <div class="player">
+            <span
+              >{{ match.fixture.sources[side].kind === 'bye' ? 'Пропуск' : name(participant)
+              }}</span
+            >
+            @if (match.status === 'completed') { <b>{{ match.legsWon[side] }}</b> }
+          </div>
+        </div>
+        } @if (match.status === 'awaitingParticipants' || match.status === 'bye') {
+        <span class="caption">{{ statuses[match.status] }}</span>
+        } @else {
+        <a
+          class="caption"
+          [routerLink]="['/tournaments', tournamentId(), 'matches', match.fixture.id]"
+          [attr.aria-label]="'Матч ' + name(match.participantIds.A) + ' — ' + name(match.participantIds.B)"
+        >
+          {{ statuses[match.status] }} <span aria-hidden="true">→</span>
+        </a>
+        }
+      </article>
+      }
+    </div>
+  </section>
+  }
+  <section class="stage champion">
+    <h3>Победитель</h3>
+    <div class="pairs">
+      <div class="slot" [class.empty]="!champion()">
+        <div class="player">
+          <svg
+            aria-hidden="true"
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linejoin="round"
+          >
+            <path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 6 5 6m11-6h4q0 6-5 6m-5 4v6m-5 0h10" />
+          </svg>
+          <span>{{ champion() ?? '—' }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+@if (thirdPlace(); as match) {
+<article class="card fixture section-gap bronze">
+  <h3>За третье место</h3>
+  @for (side of sides; track side) {
+  <div class="fixture-side">
+    <span>{{ name(match.participantIds[side]) }}</span>
+    @if (match.status === 'completed') { <b>{{ match.legsWon[side] }}</b> }
+  </div>
+  }
+  <span class="status">{{ statuses[match.status] }}</span>
+  @if (match.status !== 'awaitingParticipants' && match.status !== 'bye') {
+  <a
+    class="button"
+    [routerLink]="['/tournaments', tournamentId(), 'matches', match.fixture.id]"
+    [attr.aria-label]="'Матч ' + name(match.participantIds.A) + ' — ' + name(match.participantIds.B)"
+    >Открыть матч</a
+  >
+  }
+</article>
+}
