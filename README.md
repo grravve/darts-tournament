@@ -35,3 +35,16 @@ npm run dev
 - [ADR](docs/adr/)
 - [План](docs/roadmap.md)
 - [Проверки](docs/verification.md)
+
+## Релиз для Windows x64
+
+Версия берётся из `package.json`. Для следующего релиза, например 0.2.1, выполните в актуальной ветке `main`:
+
+```sh
+npm version 0.2.1 --no-git-tag-version
+git add package.json package-lock.json
+git commit -m "RELEASE: 0.2.1"
+git push origin main
+```
+
+Последний коммит в push должен иметь заголовок строго вида `RELEASE: X.Y.Z`. Если версия отличается от `package.json`, проверка завершится ошибкой. GitHub Actions запускает `npm run check`, собирает установщик NSIS и публикует его в GitHub Releases с тегом `vX.Y.Z`. Для каждой публикации используйте новую версию.
