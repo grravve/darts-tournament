@@ -10,6 +10,7 @@ import {
   startMatch,
   startNextLeg,
   undoDraftDart,
+  undoLastDart,
   undoLastConfirmedTurn,
 } from './match-engine';
 
@@ -34,6 +35,17 @@ function score(match: MatchPlay, points: number, config = settings): MatchPlay {
 }
 
 describe('MatchEngine', () => {
+  it('automatically records the third dart and restores the first two on undo', () => {
+    const match = value(startMatch('fixture', singles, 'A', 'leg1'));
+    const first = value(registerDart(match, settings, miss, 'automatic'));
+    const second = value(registerDart(first, settings, miss, 'automatic'));
+    const third = value(registerDart(second, settings, miss, 'automatic'));
+    expect(third.draft).toBeUndefined();
+    expect(value(replayMatch(third, settings)).status).toBe('betweenLegs');
+    expect(value(undoLastDart(third, settings))).toEqual(second);
+    expect(value(undoLastDart(second, settings))).toEqual(first);
+  });
+
   it('uses the selected opening side and rotates singles by side', () => {
     const match = value(startMatch('fixture', singles, 'B', 'leg1'));
     expect(value(replayMatch(match, settings))).toMatchObject({

@@ -21,7 +21,11 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   await page.getByLabel('Название', { exact: true }).fill('Вечерний кубок');
   const eggs = page.getByLabel('Яиц до проигрыша');
   await expect(eggs).toHaveValue('2');
+  await expect(page.locator('#egg-help')).toHaveCount(0);
+  const initialTop = await eggs.evaluate((input) => input.offsetTop);
   await eggs.clear();
+  await expect(page.locator('#egg-help')).toBeVisible();
+  expect(await eggs.evaluate((input) => input.offsetTop)).toBe(initialTop);
   await expect(page.getByRole('button', { name: 'Сохранить черновик' })).toBeDisabled();
   await eggs.fill('1.5');
   await expect(page.getByRole('button', { name: 'Сохранить черновик' })).toBeDisabled();
@@ -43,15 +47,14 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(48);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  await page.getByRole('button', { name: 'Промах', exact: true }).tap();
+  await page.getByRole('button', { name: '0', exact: true }).tap();
   await page.getByRole('button', { name: 'Отменить бросок' }).waitFor();
   await expect(page.getByRole('button', { name: 'Отменить бросок' })).toBeEnabled();
   await page.reload();
   await expect(page.locator('.dart-strip')).toHaveText('Промах');
-  await page.getByRole('button', { name: 'Промах', exact: true }).tap();
+  await page.getByRole('button', { name: '0', exact: true }).tap();
   await expect(page.locator('.dart-strip strong')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Промах', exact: true }).tap();
-  await page.getByRole('button', { name: 'Подтвердить подход' }).tap();
+  await page.getByRole('button', { name: '0', exact: true }).tap();
   await expect(page.locator('.limit')).toHaveText('Яиц до проигрыша · 1');
   for (const points of [21, 0, 21, 0]) {
     await page.getByLabel('Сумма подхода').fill(String(points));

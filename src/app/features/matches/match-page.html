@@ -134,11 +134,27 @@
   </section>
   } @else if (match(); as current) {
   <section class="card turn-panel">
-    @if (current.status === 'inProgress') {
     <div class="card-heading">
-      <h2>Подход</h2>
-      <p aria-live="polite">Ходит <strong>{{ playerName(current.playerId) }}</strong></p>
+      @switch (current.status) {
+      @case ('inProgress') { <h2>Подход</h2>
+      <p aria-live="polite">Ходит <strong>{{ playerName(current.playerId) }}</strong></p> }
+      @case ('betweenLegs') { <h2>Перерыв между легами</h2> }
+      @case ('completed') { <h2>Матч завершён</h2> }
+      }
+      @if (tournament()?.lifecycle !== 'archived') {
+      <button
+        type="button"
+        class="undo-dart"
+        aria-label="Отменить бросок"
+        title="Отменить бросок"
+        [disabled]="!editable() || (!draft().length && current.leg.turns.at(-1)?.input?.kind !== 'darts')"
+        (click)="act({ kind: 'undoDart' }, correction)"
+      >
+        ↶
+      </button>
+      }
     </div>
+    @if (current.status === 'inProgress') {
     <div class="dart-strip" aria-label="Черновик бросков">
       @for (dart of draft(); track $index) {
       <strong>{{ dartLabel(dart) }}</strong>
@@ -146,12 +162,10 @@
       <span>Выберите сектор</span>
       }
     </div>
-    @if (current.draft.outcome.resolution === 'bust') {
-    <p class="notice" role="status">
-      Перебор. При подтверждении счёт сохранится на начало подхода.
-    </p>
-    } @else if (current.draft.outcome.resolution === 'win') {
-    <p role="status">Завершающий бросок. Подтвердите подход.</p>
+    @if (bust()) {
+    <p role="status">Перебор. Счёт остался прежним.</p>
+    } @if (current.draft.status !== 'incomplete') {
+    <p role="status">Чтобы завершить сохранённый подход, отмените и повторите последний бросок.</p>
     } @if (tournament()?.lifecycle !== 'archived') { @let entryDisabled = !editable() ||
     current.draft.status !== 'incomplete';
     <fieldset [disabled]="entryDisabled">
@@ -180,7 +194,7 @@
       </div>
       <div class="multiplier">
         <button type="button" (click)="act({ kind: 'dart', dart: { kind: 'miss' } }, correction)">
-          Промах
+          0
         </button>
         <button
           type="button"
@@ -192,34 +206,15 @@
           type="button"
           (click)="act({ kind: 'dart', dart: { kind: 'bull', multiplier: 2 } }, correction)"
         >
-          Bull
+          50
         </button>
       </div>
     </fieldset>
-    <div class="actions form-footer">
-      <button
-        type="button"
-        [disabled]="!editable() || !draft().length"
-        (click)="act({ kind: 'undoDart' }, correction)"
-      >
-        Отменить бросок
-      </button>
-      <button
-        type="button"
-        class="primary"
-        [disabled]="!editable() || current.draft.status === 'incomplete'"
-        (click)="act({ kind: 'confirm' }, correction)"
-      >
-        Подтвердить подход
-      </button>
-    </div>
     } } @else if (current.status === 'betweenLegs') {
-    <h2>Перерыв между легами</h2>
     <button type="button" class="primary" [disabled]="!editable()" (click)="nextLeg(correction)">
       Начать следующий лег
     </button>
     } @else {
-    <h2>Матч завершён</h2>
     <a class="button primary" [routerLink]="['/tournaments', id()]">Вернуться к турниру</a>
     }
   </section>

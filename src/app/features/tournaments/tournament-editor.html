@@ -47,14 +47,12 @@
                 step="1"
                 required
                 [attr.aria-invalid]="invalidEggs"
-                aria-describedby="egg-help"
+                [attr.aria-describedby]="invalidEggs ? 'egg-help' : null"
               />
             </label>
-            <p id="egg-help">
-              <small>
-                @if (invalidEggs) { Введите целое число яиц от 1. } @else { Черта → крест → яйцо }
-              </small>
-            </p>
+            @if (invalidEggs) {
+            <p id="egg-help"><small>Введите целое число яиц от 1.</small></p>
+            }
           </div>
           } @if (form.controls.format.value === 'single-elimination') {
           <label class="choice"
