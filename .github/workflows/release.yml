@@ -90,3 +90,19 @@ jobs:
           gh release create "$TAG" release/* --target "$GITHUB_SHA" --draft \
             --title "Darts Tournament $TAG" --generate-notes
           gh release edit "$TAG" --draft=false --latest
+
+  finalize:
+    needs: [verify, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify published release and close accepted work
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: python3 scripts/finalize_release.py

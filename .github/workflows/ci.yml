@@ -17,5 +17,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - run: python3 -m unittest discover -s scripts -p "test_finalize_release.py"
       - run: npm ci
       - run: npm run check
