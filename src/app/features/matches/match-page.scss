@@ -230,7 +230,7 @@
   .turn-panel {
     padding: 12px;
   }
-  @container (min-width: 676px) {
+  @container (min-width: 516px) {
     .dart-grid {
       grid-template-columns: repeat(10, 1fr);
       gap: 4px;

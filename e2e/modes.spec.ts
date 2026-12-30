@@ -134,12 +134,15 @@ test('21 groups penalties per side and reverses the last mark on undo', async ({
     await page.setViewportSize({ width, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     expect(
-      await page.locator('button, a, input').evaluateAll((elements) =>
-        elements.every((el) => {
-          const { width, height } = el.getBoundingClientRect();
-          return width >= 48 && height >= 48;
-        }),
-      ),
+      await page
+        .locator('button, a, input')
+        .filter({ visible: true })
+        .evaluateAll((elements) =>
+          elements.every((el) => {
+            const { width, height } = el.getBoundingClientRect();
+            return width >= 48 && height >= 48;
+          }),
+        ),
     ).toBe(true);
   }
   await page.setViewportSize({ width: 1280, height: 720 });

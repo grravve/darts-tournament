@@ -16,6 +16,8 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   await addPlayer(page, 'Борис');
   await page.getByRole('button', { name: 'На весь экран' }).focus();
   await expect(page.getByRole('button', { name: 'На весь экран' })).toBeFocused();
+  const menu = page.getByRole('button', { name: 'Показать меню' });
+  await menu.tap();
   await page.getByRole('link', { name: 'Турниры', exact: true }).click();
   await page.getByRole('link', { name: 'Новый турнир' }).click();
   await page.getByLabel('Название', { exact: true }).fill('Вечерний кубок');
@@ -58,6 +60,7 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   await page.getByRole('button', { name: '0', exact: true }).tap();
   await expect(page.locator('.limit')).toHaveText('Яиц до проигрыша · 1');
   for (const points of [21, 0, 21, 0]) {
+    await expect(page.getByLabel('Сумма подхода')).toHaveValue('');
     await page.getByLabel('Сумма подхода').fill(String(points));
     await page.getByRole('button', { name: 'Записать сумму' }).click();
   }
@@ -67,11 +70,13 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   await page.getByRole('button', { name: 'Завершить турнир' }).click();
   await expect(page.getByText('Завершён', { exact: true }).first()).toBeVisible();
 
+  await menu.tap();
   await page.getByRole('link', { name: 'Справочник', exact: true }).click();
   await page.getByRole('button', { name: 'Изменить игрока Анна' }).click();
   await page.getByLabel('Имя игрока').fill('Анна Новая');
   await page.getByRole('button', { name: 'Сохранить игрока' }).click();
   await expect(page.getByRole('button', { name: 'Изменить игрока Анна Новая' })).toBeVisible();
+  await menu.tap();
   await page.getByRole('link', { name: 'История', exact: true }).click();
   const progress = page.getByRole('progressbar');
   await expect(progress).toHaveJSProperty('value', 1);
