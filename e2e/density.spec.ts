@@ -79,8 +79,13 @@ test('header controls stay at opposite window edges with or without navigation',
   const toggle = page.locator('.header .menu-toggle');
   const brand = page.locator('.header .wordmark');
   const fullscreen = page.getByRole('button', { name: 'На весь экран' });
-  for (const density of ['Стандартный', 'Сенсорный', 'Крупный']) {
+  for (const [density, size] of [
+    ['Стандартный', 48],
+    ['Сенсорный', 64],
+    ['Крупный', 80],
+  ] as const) {
     await page.getByRole('button', { name: density, exact: true }).click();
+    await expect(toggle).toHaveCSS('width', `${size}px`);
     for (const width of [1600, 1920, 2560]) {
       await page.setViewportSize({ width, height: 1080 });
       for (const expanded of ['true', 'false']) {
