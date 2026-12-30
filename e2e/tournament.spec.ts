@@ -19,7 +19,13 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   await page.getByRole('link', { name: 'Турниры', exact: true }).click();
   await page.getByRole('link', { name: 'Новый турнир' }).click();
   await page.getByLabel('Название', { exact: true }).fill('Вечерний кубок');
-  await page.getByLabel('Лимит штрафов').fill('1');
+  const eggs = page.getByLabel('Яиц до проигрыша');
+  await expect(eggs).toHaveValue('2');
+  await eggs.clear();
+  await expect(page.getByRole('button', { name: 'Сохранить черновик' })).toBeDisabled();
+  await eggs.fill('1.5');
+  await expect(page.getByRole('button', { name: 'Сохранить черновик' })).toBeDisabled();
+  await eggs.fill('1');
   await page.getByRole('checkbox', { name: 'Анна', exact: true }).check();
   await page.getByRole('checkbox', { name: 'Борис', exact: true }).check();
   await page.getByRole('button', { name: 'Сохранить черновик' }).click();
@@ -46,6 +52,12 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   await expect(page.locator('.dart-strip strong')).toHaveCount(2);
   await page.getByRole('button', { name: 'Промах', exact: true }).tap();
   await page.getByRole('button', { name: 'Подтвердить подход' }).tap();
+  await expect(page.locator('.limit')).toHaveText('Яиц до проигрыша · 1');
+  for (const points of [21, 0, 21, 0]) {
+    await page.getByLabel('Сумма подхода').fill(String(points));
+    await page.getByRole('button', { name: 'Записать сумму' }).click();
+  }
+  await expect(page.locator('.marks').first().locator('circle')).toHaveCount(1);
   await expect(page.getByText('Победитель · Борис')).toBeVisible();
   await page.getByRole('link', { name: 'Вернуться к турниру' }).click();
   await page.getByRole('button', { name: 'Завершить турнир' }).click();

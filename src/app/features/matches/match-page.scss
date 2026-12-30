@@ -94,6 +94,14 @@
 .marks {
   flex-wrap: wrap;
   gap: 4px;
+  &:has(svg:nth-child(4)) {
+    width: min(100%, 268px);
+    justify-self: center;
+    gap: 2px;
+    svg {
+      width: min(calc((100% - 8px) / 5), 52px);
+    }
+  }
   justify-content: center;
   min-height: 44px;
   color: #355741;
@@ -133,8 +141,9 @@
 .dart-grid button {
   padding-inline: 3px;
 }
-.short-label {
-  display: none;
+.factors {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  font-size: 1.15em;
 }
 .dart-grid {
   display: grid;
@@ -174,12 +183,6 @@
   margin-top: var(--gap);
 }
 @container (max-width: 400px) {
-  .short-label {
-    display: inline;
-  }
-  .full-label {
-    display: none;
-  }
   .multiplier button,
   .form-footer button {
     font-size: 0.9em;

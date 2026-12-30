@@ -5,12 +5,9 @@ import type { MatchAction } from '../../../application/match-action';
 import { replayMatch } from '../../../domain/matches/match-engine';
 import type { Side } from '../../../domain/shared/side';
 import { projectTournament } from '../../../domain/tournaments/tournament-engine';
+import { eggCount, penaltyMarks } from '../../shared/eggs';
 import { dartLabel, FIXTURE_STATUSES, MODES } from '../../shared/labels';
 import { AppStore } from '../../state/app-store';
-
-function penaltyMarks(count: number): number[] {
-  return Array.from({ length: Math.ceil(count / 3) }, (_, index) => Math.min(3, count - index * 3));
-}
 
 @Component({
   selector: 'app-match-page',
@@ -28,6 +25,8 @@ export class MatchPage {
   protected readonly modes = MODES;
   protected readonly fixtureStatus = FIXTURE_STATUSES;
   protected readonly dartLabel = dartLabel;
+  protected readonly eggCount = eggCount;
+  protected readonly factors = [2, 3] as const;
   protected readonly multiplier = signal<1 | 2 | 3>(1);
   protected readonly total = signal('');
   protected readonly pending = signal<{

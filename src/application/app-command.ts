@@ -1,3 +1,4 @@
+import { draftEggLimit, MARKS_PER_EGG } from '../domain/games/game21/eggs';
 import type { MatchError } from '../domain/matches/match';
 import { archivePlayer, createPlayer, renamePlayer } from '../domain/players/player';
 import { err, ok } from '../domain/shared/result';
@@ -180,8 +181,20 @@ export function applyCommand(
               command.entries,
               state,
             );
-          case 'tournament.start':
+          case 'tournament.start': {
+            const { game } = tournament.config;
+            if (tournament.lifecycle === 'draft' && game.mode === '21') {
+              const penaltyLimit = draftEggLimit(game.penaltyLimit) * MARKS_PER_EGG;
+              const config = { ...tournament.config, game: { ...game, penaltyLimit } };
+              return startTournament(
+                { ...tournament, config },
+                state,
+                command.fixtureIds,
+                command.order,
+              );
+            }
             return startTournament(tournament, state, command.fixtureIds, command.order);
+          }
           case 'tournament.finish':
             return completeTournament(tournament);
           case 'tournament.archive':

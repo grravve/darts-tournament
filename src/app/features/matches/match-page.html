@@ -30,7 +30,7 @@
           <div
             class="marks"
             role="img"
-            [attr.aria-label]="'Штрафы: ' + scoring.penalties[side] + ' из ' + scoring.penaltyLimit"
+            [attr.aria-label]="'Яйца: ' + eggCount(scoring.penalties[side])"
           >
             @for (stage of penaltyMarks()[side]; track $index) {
             <svg viewBox="0 0 48 48" aria-hidden="true">
@@ -51,7 +51,7 @@
         }
       </div>
       @if (state; as current) { @let game = current.game; @switch (game.mode) { @case ('21') {
-      <div class="limit">Лимит штрафов · {{ game.penaltyLimit }}</div>
+      <div class="limit">Яиц до проигрыша · {{ eggCount(game.penaltyLimit) }}</div>
       } @case ('501') {
       <div class="mode-summary">
         <span>Остаток <strong>{{ game.remaining.A }} : {{ game.remaining.B }}</strong></span>
@@ -156,34 +156,16 @@
     current.draft.status !== 'incomplete';
     <fieldset [disabled]="entryDisabled">
       <legend class="sr-only">Множитель</legend>
-      <div class="multiplier">
+      <div class="multiplier factors">
+        @for (factor of factors; track factor) {
         <button
           type="button"
-          aria-label="Одинарный"
-          [attr.aria-pressed]="multiplier() === 1"
-          (click)="multiplier.set(1)"
+          [attr.aria-pressed]="multiplier() === factor"
+          (click)="multiplier.set(multiplier() === factor ? 1 : factor)"
         >
-          <span class="full-label">Одинарный</span
-          ><span class="short-label" aria-hidden="true">×1</span>
+          x{{ factor }}
         </button>
-        <button
-          type="button"
-          aria-label="Двойной"
-          [attr.aria-pressed]="multiplier() === 2"
-          (click)="multiplier.set(2)"
-        >
-          <span class="full-label">Двойной</span
-          ><span class="short-label" aria-hidden="true">×2</span>
-        </button>
-        <button
-          type="button"
-          aria-label="Тройной"
-          [attr.aria-pressed]="multiplier() === 3"
-          (click)="multiplier.set(3)"
-        >
-          <span class="full-label">Тройной</span
-          ><span class="short-label" aria-hidden="true">×3</span>
-        </button>
+        }
       </div>
       <div class="dart-grid" role="group" aria-label="Секторы">
         @for (sector of sectors; track sector) {

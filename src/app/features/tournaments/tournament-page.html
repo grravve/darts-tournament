@@ -4,7 +4,8 @@
     <h1>{{ item.name }}</h1>
     <p>
       {{ modes[item.config.game.mode] }} · {{ formats[item.config.format.kind] }} · {{
-      item.config.legsToWin }} до победы
+      item.config.legsToWin }} до победы @if (item.lifecycle === 'draft' && item.config.game.mode
+      === '21') { · Яиц до проигрыша · {{ draftEggLimit(item.config.game.penaltyLimit) }} }
     </p>
   </div>
   <span class="status">{{ status[item.lifecycle] }}</span>

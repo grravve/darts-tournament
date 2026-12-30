@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import type { GameConfig } from '../../../domain/games/game-config';
 import type { Division, ParticipantEntry } from '../../../domain/tournaments/participant';
 import type { TournamentConfig } from '../../../domain/tournaments/tournament';
+import { DEFAULT_EGG_LIMIT, draftEggLimit, MARKS_PER_EGG } from '../../../domain/games/game21/eggs';
 import { AppStore } from '../../state/app-store';
 
 @Component({
@@ -23,9 +24,15 @@ export class TournamentEditor implements OnInit {
     mode: this.formBuilder.control<GameConfig['mode']>('21'),
     format: this.formBuilder.control<TournamentConfig['format']['kind']>('round-robin'),
     legsToWin: [1, [Validators.required, Validators.min(1)]],
-    penaltyLimit: [7, [Validators.required, Validators.min(1)]],
+    eggs: this.formBuilder.control<number | null>(DEFAULT_EGG_LIMIT),
     thirdPlace: [false],
   });
+  protected get invalidEggs(): boolean {
+    const eggs = this.form.controls.eggs.value;
+    if (this.form.controls.mode.value !== '21') return false;
+    if (eggs === null) return true;
+    return !Number.isSafeInteger(eggs) || eggs < 1 || !Number.isSafeInteger(eggs * MARKS_PER_EGG);
+  }
   protected readonly entries = signal<readonly ParticipantEntry[]>([]);
   protected readonly current = computed(() =>
     this.store.snapshot().tournaments.find(({ id }) => id === this.id()),
@@ -53,7 +60,7 @@ export class TournamentEditor implements OnInit {
       format: format.kind,
       mode: game.mode,
       legsToWin,
-      penaltyLimit: game.mode === '21' ? game.penaltyLimit : 7,
+      eggs: game.mode === '21' ? draftEggLimit(game.penaltyLimit) : DEFAULT_EGG_LIMIT,
       thirdPlace: format.kind === 'single-elimination' && format.thirdPlace,
     });
     this.entries.set(tournament.entries);
@@ -140,8 +147,10 @@ export class TournamentEditor implements OnInit {
   }
 
   protected async save(): Promise<void> {
-    const { name, division, format, mode, legsToWin, penaltyLimit, thirdPlace } =
-      this.form.getRawValue();
+    if (this.invalidEggs) return;
+    const { name, division, format, mode, legsToWin, eggs, thirdPlace } = this.form.getRawValue();
+    const game: GameConfig =
+      mode === '21' ? { mode, penaltyLimit: Number(eggs) * MARKS_PER_EGG } : { mode };
     const existing = this.current();
     const id = existing?.id ?? crypto.randomUUID();
     const result = await this.store.dispatch({
@@ -153,7 +162,7 @@ export class TournamentEditor implements OnInit {
         division,
         legsToWin: Number(legsToWin),
         format: format === 'round-robin' ? { kind: format } : { kind: format, thirdPlace },
-        game: mode === '21' ? { mode, penaltyLimit: Number(penaltyLimit) } : { mode },
+        game,
       },
     });
     if (result.kind === 'saved') await this.router.navigate(['/tournaments', id]);
