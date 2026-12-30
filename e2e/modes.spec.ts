@@ -24,6 +24,7 @@ function preparedMatch(game: GameConfig, turns: readonly TurnRecord[]) {
   const data: AppState = {
     players,
     teams: [],
+    statistics: {},
     settings: { density: 'touch' },
     tournaments: [
       {
@@ -230,6 +231,7 @@ test('legacy drafts round up to a whole egg and save only whole eggs', async ({ 
     {
       players: [],
       teams: [],
+      statistics: {},
       settings: { density: 'touch' },
       tournaments: [
         {

@@ -24,7 +24,7 @@ export class AppStore {
   private readonly legacyPreferences = inject(UI_PREFERENCES);
   private readonly repository = inject(APP_STATE_REPOSITORY);
   private readonly current = signal<AppState>(emptyState());
-  private readonly phaseState = signal<'loading' | 'ready' | 'failed'>('loading');
+  private readonly phaseState = signal<'loading' | 'ready' | 'failed' | 'protected'>('loading');
   private readonly busyState = signal(false);
   private readonly errorState = signal<string | null>(null);
   private lastSaved: string | null = null;
@@ -60,7 +60,7 @@ export class AppStore {
   }
 
   async importContents(contents: string): Promise<boolean> {
-    if (this.busy() || this.phase() === 'loading') return false;
+    if (this.busy() || this.phase() === 'loading' || this.phase() === 'protected') return false;
     this.busyState.set(true);
     try {
       const { decodeState } = await import('../../infrastructure/persistence/state-json');
@@ -85,11 +85,17 @@ export class AppStore {
       empty = contents === null;
       if (contents !== null && (await this.accept(contents))) return;
     } catch {
-      empty = false;
+      // An unreadable file may still contain newer data than the backup.
+      this.phaseState.set('protected');
+      this.errorState.set(
+        'Не удалось прочитать данные. Запись заблокирована. Проверьте доступ к хранилищу и перезапустите приложение.',
+      );
+      return;
     }
     try {
       const backup = await this.repository.loadBackup();
-      if (backup !== null && (await this.accept(backup))) {
+      if (backup !== null && (await this.accept(backup, true))) {
+        if (this.phase() === 'protected') return;
         this.errorState.set('Данные восстановлены из резервной копии.');
         return;
       }
@@ -115,12 +121,28 @@ export class AppStore {
     }
   }
 
-  private async accept(contents: string): Promise<boolean> {
-    const { decodeState } = await import('../../infrastructure/persistence/state-json');
-    const decoded = decodeState(contents);
-    if (!decoded.success) return false;
+  private async accept(contents: string, backup = false): Promise<boolean> {
+    const { readEnvelope } = await import('../../infrastructure/persistence/state-json');
+    const decoded = readEnvelope(contents);
+    if (!decoded.success) {
+      if (decoded.error === 'INVALID_JSON' || decoded.error === 'INVALID_DATA') return false;
+      this.phaseState.set('protected');
+      this.errorState.set(
+        commandMessage(decoded.error) + ' Запись заблокирована. Проверьте обновления приложения.',
+      );
+      return true;
+    }
     this.lastSaved = contents;
-    this.current.set(decoded.value);
+    if (decoded.value.migrated && !backup) {
+      if (!(await this.save(decoded.value.data, true))) {
+        this.phaseState.set('protected');
+        this.errorState.set(
+          'Не удалось обновить формат данных. Исходный файл сохранён. Проверьте свободное место и перезапустите приложение.',
+        );
+      }
+      return true;
+    }
+    this.current.set(decoded.value.data);
     this.phaseState.set('ready');
     return true;
   }

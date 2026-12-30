@@ -23,7 +23,7 @@
       </button>
       <button
         type="button"
-        [disabled]="store.phase() === 'loading' || store.busy()"
+        [disabled]="store.phase() === 'loading' || store.phase() === 'protected' || store.busy()"
         (click)="picker.click()"
       >
         Импорт JSON

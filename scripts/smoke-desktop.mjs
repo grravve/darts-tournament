@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _electron, expect } from '@playwright/test';
@@ -35,11 +35,17 @@ try {
     await add.click();
     await expect(page.getByRole('button', { name: 'Изменить игрока Анна' })).toBeVisible();
     const contents = JSON.parse(await readFile(join(userData, 'tournament-state.json'), 'utf8'));
-    expect(contents.schemaVersion).toBe(1);
+    expect(contents.schemaVersion).toBe(2);
     expect(contents.data.players[0].name).toBe('Анна');
   } finally {
     await app.close();
   }
+
+  const primary = join(userData, 'tournament-state.json');
+  const legacy = JSON.parse(await readFile(primary, 'utf8'));
+  legacy.schemaVersion = 1;
+  delete legacy.data.statistics;
+  await writeFile(primary, JSON.stringify(legacy));
 
   const restored = await launch();
   try {
@@ -47,6 +53,13 @@ try {
     await restored.context().setOffline(true);
     await page.getByRole('link', { name: 'Справочник', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Изменить игрока Анна' })).toBeVisible();
+    expect(await readFile(join(userData, 'tournament-state.before-v2.json'), 'utf8')).toBe(
+      JSON.stringify(legacy),
+    );
+    expect(JSON.parse(await readFile(primary, 'utf8'))).toMatchObject({
+      schemaVersion: 2,
+      data: { ...legacy.data, statistics: {} },
+    });
   } finally {
     await restored.close();
   }

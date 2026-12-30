@@ -22,7 +22,7 @@ function handle(channel, action) {
   });
 }
 
-function createWindow() {
+function createWindow(files) {
   const window = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -38,11 +38,22 @@ function createWindow() {
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event) => event.preventDefault());
+  if (
+    app.isPackaged &&
+    (process.platform === 'win32' || (process.platform === 'linux' && process.env.APPIMAGE))
+  ) {
+    window.webContents.once('did-finish-load', () => {
+      const { autoUpdater } = require('electron-updater');
+      const check = require('./updates.cjs').createUpdateCheck(window, dialog, autoUpdater, files);
+      void check();
+    });
+  }
   window.loadFile(entry);
 }
 
+let files;
 function start() {
-  const files = createStateFiles(app.getPath('userData'));
+  files = createStateFiles(app.getPath('userData'));
   handle('darts:load', () => files.load());
   handle('darts:load-backup', () => files.loadBackup());
   handle('darts:save', (_window, contents, previous) => files.save(contents, previous));
@@ -57,9 +68,9 @@ function start() {
     return true;
   });
   handle('darts:fullscreen', (window) => window.setFullScreen(!window.isFullScreen()));
-  createWindow();
+  createWindow(files);
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    if (BrowserWindow.getAllWindows().length === 0) createWindow(files);
   });
 }
 
@@ -67,7 +78,7 @@ if (app.requestSingleInstanceLock()) {
   app.on('second-instance', () => {
     const window = BrowserWindow.getAllWindows()[0];
     if (!window) {
-      if (app.isReady()) createWindow();
+      if (app.isReady()) createWindow(files);
       return;
     }
     if (window.isMinimized()) window.restore();

@@ -22,6 +22,7 @@ const MESSAGES: Partial<Record<CommandError | StateReadError, string>> = {
   NOTHING_TO_UNDO: 'В журнале пока нечего отменять.',
   NO_ACTIVE_LEG: 'Сначала откройте следующий лег.',
   INVALID_JSON: 'Файл не удалось прочитать как JSON.',
+  MIGRATION_FAILED: 'Не удалось перенести данные старой версии. Проверьте файл и историю матчей.',
   UNSUPPORTED_VERSION: 'Версия формата этого файла не поддерживается.',
   INVALID_DATA: 'В файле повреждены данные, ссылки или история матчей.',
   FILE_TOO_LARGE: 'Размер файла превышает 20 МБ.',

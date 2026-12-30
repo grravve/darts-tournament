@@ -9,9 +9,14 @@ function assertEnvelope(contents) {
     throw new Error('Invalid state size');
   }
   const value = JSON.parse(contents);
-  if (value?.schemaVersion !== 1 || typeof value.updatedAt !== 'string' || !value.data) {
+  if (
+    ![1, 2].includes(value?.schemaVersion) ||
+    typeof value.updatedAt !== 'string' ||
+    !value.data
+  ) {
     throw new Error('Invalid state envelope');
   }
+  return value.schemaVersion;
 }
 
 async function writeAtomic(file, contents) {
@@ -28,6 +33,7 @@ function createStateFiles(directory) {
   const primary = join(directory, 'tournament-state.json');
   const backup = join(directory, 'tournament-state.backup.json');
   let queue = Promise.resolve();
+  let latestWrite = queue;
 
   async function load(file) {
     await queue;
@@ -42,16 +48,27 @@ function createStateFiles(directory) {
   }
 
   return {
+    flush: () => latestWrite,
     load: () => load(primary),
     loadBackup: () => load(backup),
     save(contents, previous) {
-      assertEnvelope(contents);
-      if (previous !== null) assertEnvelope(previous);
+      const version = assertEnvelope(contents);
+      const from = previous === null ? version : assertEnvelope(previous);
+      if (version < from) throw new Error('Cannot downgrade stored data');
       const operation = queue.then(async () => {
         await mkdir(directory, { recursive: true });
-        if (previous !== null) await writeAtomic(backup, previous);
+        if (previous !== null) {
+          if (from < version) {
+            await writeAtomic(
+              join(directory, `tournament-state.before-v${version}.json`),
+              previous,
+            );
+          }
+          await writeAtomic(backup, previous);
+        }
         await writeAtomic(primary, contents);
       });
+      latestWrite = operation;
       queue = operation.catch(() => undefined);
       return operation;
     },

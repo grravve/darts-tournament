@@ -51,6 +51,33 @@ function activeMatch(): AppState {
 }
 
 describe('Portable state JSON', () => {
+  it('preserves a draft and completed history through migration and future statistics through edits', () => {
+    const match = activeMatch();
+    const command = { type: 'match', id: id(3), fixtureId: id(6) } as const;
+    let finished = apply(match, { ...command, action: { kind: 'undoDart' } });
+    for (let turn = 0; turn < 17; turn++) {
+      finished = apply(finished, { ...command, action: { kind: 'total', points: 0 } });
+    }
+    finished = apply(finished, { type: 'tournament.finish', id: id(3) });
+    for (const original of [match, finished]) {
+      const legacy = JSON.stringify({
+        schemaVersion: 1,
+        updatedAt: time,
+        data: { ...original, statistics: undefined },
+      });
+      expect(decodeState(legacy)).toEqual({ success: true, value: original });
+    }
+    const statistics = { byPlayer: { [id(1)]: { visits: 9, totals: [0, 0] } } };
+    const edited = apply(
+      { ...finished, statistics },
+      { type: 'player.rename', id: id(1), name: 'Анна' },
+    );
+    expect(decodeState(encodeState(edited, time))).toEqual({
+      success: true,
+      value: { ...edited, statistics },
+    });
+  });
+
   it('rounds a legacy draft up to three complete eggs when starting it', () => {
     expect(activeMatch().tournaments[0]?.config.game).toEqual({ mode: '21', penaltyLimit: 9 });
   });
@@ -73,7 +100,7 @@ describe('Portable state JSON', () => {
 
   it('rejects invalid JSON, an unknown version and fields that try to supply a derived score', () => {
     expect(decodeState('{')).toEqual({ success: false, error: 'INVALID_JSON' });
-    expect(decodeState('{"schemaVersion":2}')).toEqual({
+    expect(decodeState('{"schemaVersion":3}')).toEqual({
       success: false,
       error: 'UNSUPPORTED_VERSION',
     });

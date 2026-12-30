@@ -7,9 +7,10 @@ export interface AppState {
   readonly players: readonly Player[];
   readonly teams: readonly Team[];
   readonly tournaments: readonly Tournament[];
+  readonly statistics: Readonly<Record<string, unknown>>;
   readonly settings: { readonly density: Density };
 }
 
 export function emptyState(density: Density = 'touch'): AppState {
-  return { players: [], teams: [], tournaments: [], settings: { density } };
+  return { players: [], teams: [], tournaments: [], statistics: {}, settings: { density } };
 }

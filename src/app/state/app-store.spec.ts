@@ -32,6 +32,48 @@ describe('AppStore persistence', () => {
     return store;
   }
 
+  const legacy = JSON.stringify({
+    schemaVersion: 1,
+    updatedAt: time,
+    data: { players: [player], teams: [], tournaments: [], settings: { density: 'touch' } },
+  });
+
+  it('migrates once, retaining the exact original for backup and accepting legacy imports', async () => {
+    vi.mocked(repository.load).mockResolvedValue(legacy);
+    const store = await ready();
+    expect(store.snapshot()).toEqual({ ...emptyState(), players: [player] });
+    expect(repository.save).toHaveBeenCalledWith(store.exportContents(), legacy, true);
+    expect(JSON.parse(store.exportContents()).schemaVersion).toBe(2);
+    expect(await store.importContents(legacy)).toBe(true);
+    expect(store.snapshot().players).toEqual([player]);
+  });
+
+  it('protects the original when a migration cannot be saved', async () => {
+    vi.mocked(repository.load).mockResolvedValue(legacy);
+    vi.mocked(repository.save).mockRejectedValue(new Error('Disk full'));
+    const store = TestBed.inject(AppStore);
+    await vi.waitFor(() => expect(store.phase()).toBe('protected'));
+    expect(repository.loadBackup).not.toHaveBeenCalled();
+    expect(store.canEdit()).toBe(false);
+    expect(await store.importContents(legacy)).toBe(false);
+    expect(repository.save).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['{"schemaVersion":3}', '{"schemaVersion":1}', null])(
+    'protects against rollback when primary is unsupported or unreadable (%s)',
+    async (primary) => {
+      if (primary === null) vi.mocked(repository.load).mockRejectedValue(new Error('Read failed'));
+      else vi.mocked(repository.load).mockResolvedValue(primary);
+      vi.mocked(repository.loadBackup).mockResolvedValue(legacy);
+      const store = TestBed.inject(AppStore);
+      await vi.waitFor(() => expect(store.phase()).toBe('protected'));
+      expect(repository.loadBackup).not.toHaveBeenCalled();
+      expect(await store.selectDensity('large')).toEqual({ kind: 'rejected' });
+      expect(await store.importContents(legacy)).toBe(false);
+      expect(repository.save).not.toHaveBeenCalled();
+    },
+  );
+
   it('uses the old density for a new repository and saves it in the new state', async () => {
     const store = await ready();
     expect(store.density()).toBe('large');
@@ -86,7 +128,7 @@ describe('AppStore persistence', () => {
     const previous = encodeState({ ...emptyState(), players: [player] }, time);
     vi.mocked(repository.load).mockResolvedValue(previous);
     const store = await ready();
-    expect(await store.importContents('{"schemaVersion":2}')).toBe(false);
+    expect(await store.importContents('{"schemaVersion":3}')).toBe(false);
     expect(store.snapshot().players).toEqual([player]);
     expect(repository.save).not.toHaveBeenCalled();
     expect(await store.importContents(encodeState(emptyState('large'), time))).toBe(true);

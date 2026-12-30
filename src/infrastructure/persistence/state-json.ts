@@ -107,23 +107,39 @@ const tournament = z.discriminatedUnion('lifecycle', [
   }),
 ]);
 const player = z.strictObject({ id, name, createdAt: date, archivedAt: date.optional() });
-const state = z.strictObject({
+const stateV1 = z.strictObject({
   players: z.array(player),
   teams: z.array(player.extend({ playerIds: z.array(id) })),
   tournaments: z.array(tournament),
   settings: z.strictObject({ density: z.enum(DENSITIES) }),
 });
 const version = z.object({ schemaVersion: z.number().int() });
+const envelopeV1 = z.strictObject({
+  schemaVersion: z.literal(1),
+  updatedAt: date,
+  data: stateV1,
+});
 const envelope = z.strictObject({
   schemaVersion: z.literal(SCHEMA_VERSION),
   updatedAt: date,
-  data: state,
+  data: stateV1.extend({ statistics: z.record(z.string(), z.json()) }),
 });
 
 export type StateReadError =
-  'INVALID_JSON' | 'UNSUPPORTED_VERSION' | 'INVALID_DATA' | 'FILE_TOO_LARGE';
+  'INVALID_JSON' | 'UNSUPPORTED_VERSION' | 'INVALID_DATA' | 'FILE_TOO_LARGE' | 'MIGRATION_FAILED';
 
 export function decodeState(contents: string): Result<AppState, StateReadError> {
+  const result = readEnvelope(contents);
+  return result.success ? ok(result.value.data) : result;
+}
+
+export function readEnvelope(contents: string): Result<
+  {
+    data: AppState;
+    migrated: boolean;
+  },
+  StateReadError
+> {
   if (
     contents.length > MAX_BACKUP_BYTES ||
     new TextEncoder().encode(contents).length > MAX_BACKUP_BYTES
@@ -137,9 +153,20 @@ export function decodeState(contents: string): Result<AppState, StateReadError> 
     return err('INVALID_JSON');
   }
   const header = version.safeParse(parsed);
-  if (header.success && header.data.schemaVersion !== SCHEMA_VERSION)
-    return err('UNSUPPORTED_VERSION');
+  if (!header.success) return err('INVALID_DATA');
+  const migrated = header.data.schemaVersion !== SCHEMA_VERSION;
+  if (header.data.schemaVersion === 1) {
+    const legacy = envelopeV1.safeParse(parsed);
+    if (!legacy.success) return err('MIGRATION_FAILED');
+    parsed = {
+      ...legacy.data,
+      schemaVersion: 2,
+      data: { ...legacy.data.data, statistics: {} },
+    };
+  } else if (migrated) return err('UNSUPPORTED_VERSION');
   const result = envelope.safeParse(parsed);
-  if (!result.success || !validAppState(result.data.data)) return err('INVALID_DATA');
-  return ok(result.data.data);
+  if (!result.success || !validAppState(result.data.data)) {
+    return err(migrated ? 'MIGRATION_FAILED' : 'INVALID_DATA');
+  }
+  return ok({ data: result.data.data, migrated });
 }
