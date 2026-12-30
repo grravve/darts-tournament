@@ -1,19 +1,47 @@
-<div class="shell" [attr.data-density]="store.density()">
+<div #shell class="shell" [attr.data-density]="store.density()">
   <header class="header">
     <a class="wordmark" routerLink="/tournaments">
-      <span class="mark" aria-hidden="true">◎</span> Darts Tournament
+      <svg class="mark" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="19" fill="currentColor" />
+        <g stroke="#fffaf4" fill="none" stroke-width="1.6">
+          <circle cx="19" cy="21" r="12" />
+          <circle cx="19" cy="21" r="7" />
+          <path d="M19 21 32 8m-5 5V8l4-4v5h5l-4 4Z" fill="#fffaf4" />
+        </g>
+      </svg>
+      <span>Darts <small>Tournament</small></span>
     </a>
     <nav aria-label="Основная навигация">
-      <a routerLink="/tournaments" routerLinkActive="current" ariaCurrentWhenActive="page"
-        >Турниры</a
-      >
-      <a routerLink="/directory" routerLinkActive="current" ariaCurrentWhenActive="page"
-        >Справочник</a
-      >
-      <a routerLink="/history" routerLinkActive="current" ariaCurrentWhenActive="page">История</a>
-      <a routerLink="/settings" routerLinkActive="current" ariaCurrentWhenActive="page"
-        >Настройки</a
-      >
+      <a routerLink="/tournaments" routerLinkActive="current" ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8"
+          />
+        </svg>
+        Турниры
+      </a>
+      <a routerLink="/directory" routerLinkActive="current" ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="9" cy="8" r="4" />
+          <path d="M2 21v-2a6 5 0 0 1 6-5h2a6 5 0 0 1 6 5v2M16 4a4 4 0 0 1 0 8m2 3a5 5 0 0 1 4 5" />
+        </svg>
+        Справочник
+      </a>
+      <a routerLink="/history" routerLinkActive="current" ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 4v5h5M3 9a9 9 0 1 1 0 6M12 7v5l3 2" />
+        </svg>
+        История
+      </a>
+      <a routerLink="/settings" routerLinkActive="current" ariaCurrentWhenActive="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="m10 2-.7 2.4-2 .9L5 4.2 2.7 8l2 2v4l-2 2L5 19.8l2.3-1.1 2 .9L10 22h4l.7-2.4 2-.9 2.3 1.1 2.3-3.8-2-2v-4l2-2L19 4.2l-2.3 1.1-2-.9L14 2Z"
+          />
+        </svg>
+        Настройки
+      </a>
     </nav>
     <button class="fullscreen" type="button" (click)="fullscreen()" aria-label="На весь экран">
       <svg
@@ -36,7 +64,7 @@
     } @if (store.phase() === 'loading') {
     <p role="status">Загрузка данных…</p>
     } @else {
-    <router-outlet />
+    <router-outlet (activate)="shell.scrollTop = 0" />
     }
   </main>
 </div>

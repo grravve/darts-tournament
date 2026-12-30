@@ -16,6 +16,13 @@ export class DirectoryPage {
   protected readonly roster = signal<readonly string[]>([]);
   protected readonly players = computed(() => this.store.snapshot().players);
   protected readonly teams = computed(() => this.store.snapshot().teams);
+  protected readonly query = signal('');
+  protected readonly visiblePlayers = computed(() =>
+    this.players().filter(({ name }) => name.toLowerCase().includes(this.query())),
+  );
+  protected readonly visibleTeams = computed(() =>
+    this.teams().filter(({ name }) => name.toLowerCase().includes(this.query())),
+  );
   protected readonly selectablePlayers = computed(() =>
     this.players().filter(({ id, archivedAt }) => !archivedAt || this.roster().includes(id)),
   );

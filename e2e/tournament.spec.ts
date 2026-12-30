@@ -57,6 +57,9 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   await page.getByRole('button', { name: 'Сохранить игрока' }).click();
   await expect(page.getByRole('button', { name: 'Изменить игрока Анна Новая' })).toBeVisible();
   await page.getByRole('link', { name: 'История', exact: true }).click();
+  const progress = page.getByRole('progressbar');
+  await expect(progress).toHaveJSProperty('value', 1);
+  await expect(progress).toHaveJSProperty('max', 1);
   await page.getByRole('link', { name: 'Открыть турнир' }).click();
   await expect(page.getByRole('link', { name: 'Матч Анна — Борис' })).toBeVisible();
 });
@@ -127,4 +130,18 @@ test('creates doubles teams and honors the selected order of their pair', async 
   await page.getByRole('link', { name: 'Матч Север — Юг' }).click();
   await page.getByRole('button', { name: 'Начинает Север' }).click();
   await expect(page.getByText('Ходит Борис')).toBeVisible();
+});
+
+test('directory search filters names without changing the team roster', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/#/directory');
+  await addPlayer(page, 'Анна');
+  await addPlayer(page, 'Борис');
+  const search = page.getByRole('searchbox');
+  await search.fill('  анН ');
+  await expect(page.getByRole('button', { name: 'Изменить игрока Анна' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Изменить игрока Борис' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Борис' })).toBeVisible();
+  await search.clear();
+  await expect(page.getByRole('button', { name: 'Изменить игрока Борис' })).toBeVisible();
 });

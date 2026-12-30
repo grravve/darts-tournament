@@ -19,7 +19,13 @@
             "tsConfig": "tsconfig.app.json",
             "baseHref": "./",
             "inlineStyleLanguage": "scss",
-            "assets": [],
+            "assets": [
+              {
+                "glob": "LICENSE",
+                "input": "node_modules/@fontsource-variable/inter",
+                "output": "licenses/inter"
+              }
+            ],
             "styles": ["src/styles.scss"]
           },
           "configurations": {
