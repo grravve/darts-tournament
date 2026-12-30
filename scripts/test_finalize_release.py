@@ -5,7 +5,7 @@ from finalize_release import finish
 
 class FinalizeTest(unittest.TestCase):
     def setUp(self):
-        names = ["Darts-Tournament-1.2.3-x64.exe", "Darts-Tournament-1.2.3-x64.AppImage",
+        names = ["Darts-Tournament-1.2.3-x64.exe", "Darts-Tournament-1.2.3-x86_64.AppImage",
                  "latest-linux.yml", "latest.yml"]
         self.release = dict(tag_name="v1.2.3", draft=False, prerelease=False, html_url="example",
                             assets=[dict(name=n, state="uploaded", size=1) for n in names])
@@ -56,6 +56,17 @@ class FinalizeTest(unittest.TestCase):
     def test_missing_package(self):
         self.release["assets"].pop(0)
         self.reject()
+
+    def test_missing_linux_package(self):
+        self.release["assets"].pop(1)
+        self.reject()
+
+    def test_wrong_linux_package(self):
+        for name in ("Darts-Tournament-1.2.3-arm64.AppImage",
+                     "Darts-Tournament-1.2.2-x86_64.AppImage"):
+            with self.subTest(name=name):
+                self.release["assets"][1]["name"] = name
+                self.reject()
 
     def test_pending_issue_blocks_all_writes(self):
         self.items.append(dict(self.issue, number=5, labels=[]))

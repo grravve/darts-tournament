@@ -31,8 +31,9 @@ def finish(tag, sha, request=api):
             or ref["object"]["sha"] != sha or ref["object"]["type"] != "commit"):
         raise ValueError("Expected published stable release at workflow SHA")
     names = {a["name"] for a in release["assets"] if a["state"] == "uploaded" and a["size"] > 0}
-    stem = f"Darts-Tournament-{tag[1:]}-x64"
-    missing = {stem + ".exe", stem + ".AppImage", "latest.yml", "latest-linux.yml"} - names
+    # electron-builder uses different architecture labels for NSIS and AppImage.
+    stem = f"Darts-Tournament-{tag[1:]}"
+    missing = {f"{stem}-x64.exe", f"{stem}-x86_64.AppImage", "latest.yml", "latest-linux.yml"} - names
     if missing:
         raise ValueError(f"Missing release files: {missing}")
     request(f"git/ref/heads/release/{tag[1:]}")
