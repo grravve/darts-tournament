@@ -28,6 +28,8 @@ npm run dev
 
 ## Документация
 
+- [Организация разработки](docs/development-process.md) · [Роли](docs/agent-roles.md) · [Выпуск](docs/release-process.md) · [Правила PR](CONTRIBUTING.md)
+
 - [Требования](docs/requirements.md)
 - [Архитектура](docs/architecture.md)
 - [Domain design](docs/domain.md)
@@ -38,16 +40,7 @@ npm run dev
 
 ## Релиз и обновления Windows и Linux x64
 
-Версия берётся из `package.json`. Для следующего релиза, например 0.4.2, выполните в актуальной ветке `main`:
-
-```sh
-npm version 0.4.2 --no-git-tag-version
-git add package.json package-lock.json
-git commit -m "RELEASE: 0.4.2"
-git push origin main
-```
-
-Последний коммит в push должен иметь заголовок строго вида `RELEASE: X.Y.Z`. Если версия отличается от `package.json`, проверка завершится ошибкой. GitHub Actions запускает `npm run check`, собирает установщик NSIS и AppImage, затем публикует оба пакета и метаданные обновления в GitHub Releases с тегом `vX.Y.Z`. Для каждой публикации используйте новую версию.
+Владелец сливает принятый релиз через PR из `release/X.Y.Z` в `main`. Для запуска публикации заголовок итогового коммита должен быть ровно `RELEASE: X.Y.Z`. Проверьте его перед подтверждением слияния. [Порядок выпуска](docs/release-process.md).
 
 Первую сборку с автообновлением нужно установить вручную поверх прежней. Далее приложение проверяет стабильные релизы публичного репозитория `grravve/darts-tournament` при запуске и каждые 6 часов. Браузер и запуск через `npm run desktop` не проверяют релизы. Без сети игра продолжается. На Linux запускайте AppImage из доступной для записи папки.
 
