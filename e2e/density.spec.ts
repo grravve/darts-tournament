@@ -43,3 +43,31 @@ test('hiding navigation expands the workspace and keeps fullscreen available', a
     'page',
   );
 });
+
+test('sidebar stays at the window edge when the workspace is centered', async ({ page }) => {
+  await page.goto('/#/settings');
+  const menu = page.getByRole('navigation', { name: 'Основная навигация' });
+  const main = page.getByRole('main');
+  for (const density of ['Стандартный', 'Сенсорный', 'Крупный']) {
+    await page.getByRole('button', { name: density, exact: true }).click();
+    for (const width of [1600, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 1080 });
+      await expect(menu).toBeVisible();
+      const bounds = await menu.evaluate((el) => el.getBoundingClientRect().toJSON());
+      expect(bounds.left).toBe(40);
+      expect(await main.evaluate((el) => el.getBoundingClientRect().left)).toBeGreaterThanOrEqual(
+        bounds.right,
+      );
+    }
+    await menu.getByRole('link', { name: 'Турниры', exact: true }).click();
+    await expect(menu).toHaveCSS('position', 'sticky');
+    expect(await menu.evaluate((el) => el.getBoundingClientRect().left)).toBe(40);
+    await menu.getByRole('link', { name: 'Настройки' }).click();
+  }
+  await page.setViewportSize({ width: 980, height: 800 });
+  await expect(menu).toBeHidden();
+  await page.getByRole('button', { name: 'Показать меню' }).tap();
+  await expect(menu).toBeVisible();
+  await menu.getByRole('link', { name: 'Турниры', exact: true }).tap();
+  await expect(menu).toBeHidden();
+});
