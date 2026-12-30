@@ -71,3 +71,29 @@ test('sidebar stays at the window edge when the workspace is centered', async ({
   await menu.getByRole('link', { name: 'Турниры', exact: true }).tap();
   await expect(menu).toBeHidden();
 });
+
+test('header controls stay at opposite window edges with or without navigation', async ({
+  page,
+}) => {
+  await page.goto('/#/settings');
+  const toggle = page.locator('.header .menu-toggle');
+  const brand = page.locator('.header .wordmark');
+  const fullscreen = page.getByRole('button', { name: 'На весь экран' });
+  for (const density of ['Стандартный', 'Сенсорный', 'Крупный']) {
+    await page.getByRole('button', { name: density, exact: true }).click();
+    for (const width of [1600, 1920, 2560]) {
+      await page.setViewportSize({ width, height: 1080 });
+      for (const expanded of ['true', 'false']) {
+        await expect(toggle).toHaveAttribute('aria-expanded', expanded);
+        const menu = await toggle.evaluate((el) => el.getBoundingClientRect().toJSON());
+        expect(menu.left).toBe(40);
+        await expect(brand).toBeVisible();
+        expect(await brand.evaluate((el) => el.getBoundingClientRect().left)).toBe(menu.right + 12);
+        expect(await fullscreen.evaluate((el) => el.getBoundingClientRect().right)).toBe(
+          width - 40,
+        );
+        await toggle.click();
+      }
+    }
+  }
+});
