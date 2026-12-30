@@ -27,7 +27,7 @@ try {
     if (scale) {
       expect(await page.evaluate(() => globalThis.devicePixelRatio)).toBeCloseTo(Number(scale));
     }
-    await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+    await page.getByRole('link', { name: 'Участники', exact: true }).click();
     await expect(page).toHaveURL(/\/index\.html#\/directory$/);
     await page.getByLabel('Имя игрока').fill('Анна');
     const add = page.getByRole('button', { name: 'Добавить игрока' });
@@ -47,7 +47,7 @@ try {
   try {
     await restarted.context().setOffline(true);
     const page = await restarted.firstWindow();
-    await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+    await page.getByRole('link', { name: 'Участники', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Изменить игрока Анна' })).toBeVisible();
   } finally {
     await restarted.close();
@@ -62,7 +62,7 @@ try {
   try {
     const page = await restored.firstWindow();
     await restored.context().setOffline(true);
-    await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+    await page.getByRole('link', { name: 'Участники', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Изменить игрока Анна' })).toBeVisible();
     expect(await readFile(join(userData, 'tournament-state.before-v2.json'), 'utf8')).toBe(
       JSON.stringify(legacy),
