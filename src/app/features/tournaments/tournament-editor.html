@@ -37,13 +37,27 @@
             <input type="number" formControlName="legsToWin" min="1" step="1" required
           /></label>
           @if (form.controls.mode.value === '21') {
-          <label
-            >Лимит штрафов
-            <input type="number" formControlName="penaltyLimit" min="1" step="1" required
-          /></label>
+          <div>
+            <label
+              >Яиц до проигрыша
+              <input
+                type="number"
+                formControlName="eggs"
+                min="1"
+                step="1"
+                required
+                [attr.aria-invalid]="invalidEggs"
+                [attr.aria-describedby]="invalidEggs ? 'egg-help' : null"
+              />
+            </label>
+            @if (invalidEggs) {
+            <p id="egg-help"><small>Введите целое число яиц от 1.</small></p>
+            }
+          </div>
           } @if (form.controls.format.value === 'single-elimination') {
           <label class="choice"
-            ><input type="checkbox" formControlName="thirdPlace" /> Матч за третье место</label
+            ><input class="toggle" type="checkbox" formControlName="thirdPlace" /> Матч за третье
+            место</label
           >
           }
         </div>
@@ -151,7 +165,7 @@
       </section>
     </div>
     <div class="actions form-footer">
-      <button type="submit" class="primary">Сохранить черновик</button>
+      <button type="submit" class="primary" [disabled]="invalidEggs">Сохранить черновик</button>
     </div>
   </fieldset>
 </form>

@@ -97,6 +97,7 @@ export function registerDart(
   match: MatchPlay,
   settings: MatchSettings,
   dart: Dart,
+  completion: 'manual' | 'automatic' = 'manual',
 ): Result<MatchPlay, MatchError> {
   const view = replayMatch(match, settings);
   if (!view.success) return view;
@@ -104,7 +105,23 @@ export function registerDart(
 
   const draft = [...(match.draft ?? []), dart];
   const preview = previewTurn(view.value.game, view.value.side, draft);
-  return preview.success ? ok({ ...match, draft }) : preview;
+  if (!preview.success) return preview;
+  const updated = { ...match, draft };
+  return completion === 'automatic' && preview.value.status !== 'incomplete'
+    ? confirmTurn(updated, settings)
+    : ok(updated);
+}
+
+export function undoLastDart(
+  match: MatchPlay,
+  settings: MatchSettings,
+): Result<MatchPlay, MatchError> {
+  if (match.draft?.length) return undoDraftDart(match);
+  const input = match.legs.at(-1)?.turns.at(-1)?.input;
+  if (input?.kind !== 'darts') return err('NOTHING_TO_UNDO');
+  const reopened = undoLastConfirmedTurn(match, settings);
+  if (!reopened.success) return reopened;
+  return undoDraftDart({ ...reopened.value, draft: input.darts });
 }
 
 export function undoDraftDart(match: MatchPlay): Result<MatchPlay, MatchError> {

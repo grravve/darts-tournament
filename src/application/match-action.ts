@@ -3,7 +3,7 @@ import {
   confirmTurn,
   registerDart,
   startNextLeg,
-  undoDraftDart,
+  undoLastDart,
   undoLastConfirmedTurn,
 } from '../domain/matches/match-engine';
 import type { MatchError, MatchPlay } from '../domain/matches/match';
@@ -19,7 +19,7 @@ export type MatchAction =
   | { readonly kind: 'open'; readonly opening: Side; readonly legId: string }
   | { readonly kind: 'dart'; readonly dart: Dart }
   | { readonly kind: 'total'; readonly points: number }
-  | { readonly kind: 'confirm' | 'undoDart' | 'undoTurn' }
+  | { readonly kind: 'undoDart' | 'undoTurn' }
   | { readonly kind: 'nextLeg'; readonly legId: string };
 
 export function applyMatchAction(
@@ -40,13 +40,11 @@ export function applyMatchAction(
     if (previous === undefined) return err('FIXTURE_NOT_READY');
     switch (action.kind) {
       case 'dart':
-        return registerDart(previous, config, action.dart);
+        return registerDart(previous, config, action.dart, 'automatic');
       case 'total':
         return confirmTurn(previous, config, { kind: 'total', points: action.points });
-      case 'confirm':
-        return confirmTurn(previous, config);
       case 'undoDart':
-        return undoDraftDart(previous);
+        return undoLastDart(previous, config);
       case 'undoTurn':
         return undoLastConfirmedTurn(previous, config);
       case 'nextLeg':

@@ -1,4 +1,19 @@
-<div class="page-heading"><h1>Справочник</h1></div>
+<div class="page-heading">
+  <h1>Справочник</h1>
+  <label class="directory-search">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="10" cy="10" r="7" />
+      <path d="m15 15 6 6" />
+    </svg>
+    <input
+      type="search"
+      #search
+      placeholder="Поиск игроков и команд"
+      aria-label="Поиск игроков и команд"
+      (input)="query.set(search.value.trim().toLowerCase())"
+    />
+  </label>
+</div>
 <div class="split">
   <section class="card">
     <h2>Игроки</h2>
@@ -24,7 +39,7 @@
       </fieldset>
     </form>
     <ul class="record-list">
-      @for (player of players(); track player.id) {
+      @for (player of visiblePlayers(); track player.id) {
       <li>
         <strong>{{ player.name }}</strong>
         @if (player.archivedAt) {
@@ -51,7 +66,7 @@
         }
       </li>
       } @empty {
-      <li>Игроков пока нет.</li>
+      <li>{{ query() ? 'Совпадений нет.' : 'Игроков пока нет.' }}</li>
       }
     </ul>
   </section>
@@ -96,7 +111,7 @@
       </fieldset>
     </form>
     <ul class="record-list">
-      @for (team of teams(); track team.id) {
+      @for (team of visibleTeams(); track team.id) {
       <li>
         <div>
           <strong>{{ team.name }}</strong>
@@ -126,7 +141,7 @@
         }
       </li>
       } @empty {
-      <li>Команд пока нет.</li>
+      <li>{{ query() ? 'Совпадений нет.' : 'Команд пока нет.' }}</li>
       }
     </ul>
   </section>

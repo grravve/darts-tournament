@@ -9,8 +9,7 @@ const MESSAGES: Partial<Record<CommandError | StateReadError, string>> = {
   INVALID_PAIR: 'Выберите двух разных игроков из состава команды.',
   PLAYER_UNAVAILABLE: 'Выбранный игрок недоступен. Проверьте состав.',
   TEAM_UNAVAILABLE: 'Выбранная команда недоступна.',
-  INVALID_MATCH_SETTINGS:
-    'Количество легов и лимит штрафов должны быть целыми числами больше нуля.',
+  INVALID_MATCH_SETTINGS: 'Количество легов и число яиц должны быть целыми числами больше нуля.',
   NOT_ENOUGH_PARTICIPANTS: 'Для старта нужны как минимум два участника.',
   TOURNAMENT_LOCKED: 'Состав и настройки турнира уже зафиксированы.',
   TOURNAMENT_INCOMPLETE: 'Сыграйте оставшиеся встречи и разрешите равенства.',

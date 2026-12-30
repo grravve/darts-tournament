@@ -30,6 +30,9 @@ export class Dashboard {
           return { tournament, participantCount: tournament.entries.length };
         }
         const projection = projectTournament(tournament);
+        const matches = projection.success
+          ? projection.value.fixtures.filter(({ status }) => status !== 'bye')
+          : [];
         const resume =
           tournament.lifecycle === 'active' && projection.success
             ? projection.value.fixtures.find(
@@ -40,6 +43,12 @@ export class Dashboard {
           tournament,
           participantCount: tournament.participants.length,
           resume: resume?.fixture.id,
+          progress: matches.length
+            ? {
+                finished: matches.filter(({ status }) => status === 'completed').length,
+                total: matches.length,
+              }
+            : null,
         };
       }),
   );

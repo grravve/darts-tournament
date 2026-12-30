@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { draftEggLimit } from '../../../domain/games/game21/eggs';
 import type { FixtureView } from '../../../domain/tournaments/fixture';
 import type { ParticipantEntry } from '../../../domain/tournaments/participant';
 import { samePair } from '../../../domain/tournaments/round-robin/standings';
@@ -22,6 +23,7 @@ export class TournamentPage {
   protected readonly fixtureStatus = FIXTURE_STATUSES;
   protected readonly formats = FORMATS;
   protected readonly modes = MODES;
+  protected readonly draftEggLimit = draftEggLimit;
   protected readonly tournament = computed(() =>
     this.store.snapshot().tournaments.find(({ id }) => id === this.id()),
   );
