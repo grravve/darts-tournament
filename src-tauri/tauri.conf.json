@@ -1,0 +1,31 @@
+{
+  "productName": "Darts Tournament Preview",
+  "version": "0.5.1-alpha.1",
+  "identifier": "local.dartstournament.tauripreview",
+  "build": {
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist/darts-tournament/browser"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Darts Tournament",
+        "width": 1200,
+        "height": 800,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}
