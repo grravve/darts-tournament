@@ -1,6 +1,6 @@
 # Darts Tournament
 
-Локальное приложение для турниров по дартсу. Версия 0.3.0 — Angular 22.3.4 (CLI 22.3.2), чистый TypeScript + Electron для Linux и Windows.
+Локальное приложение для турниров по дартсу. Версия 0.4.0 — Angular 22.3.4 (CLI 22.3.2), чистый TypeScript + Electron для Linux и Windows.
 
 ## Запуск
 
@@ -38,12 +38,12 @@ npm run dev
 
 ## Релиз и обновления Windows и Linux x64
 
-Версия берётся из `package.json`. Для следующего релиза, например 0.3.1, выполните в актуальной ветке `main`:
+Версия берётся из `package.json`. Для следующего релиза, например 0.4.1, выполните в актуальной ветке `main`:
 
 ```sh
-npm version 0.3.1 --no-git-tag-version
+npm version 0.4.1 --no-git-tag-version
 git add package.json package-lock.json
-git commit -m "RELEASE: 0.3.1"
+git commit -m "RELEASE: 0.4.1"
 git push origin main
 ```
 
