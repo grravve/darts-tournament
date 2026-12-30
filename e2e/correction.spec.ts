@@ -51,7 +51,9 @@ test('confirms dependent resets before changing a finished bracket result', asyn
     (data) => localStorage.setItem('darts.app-state', data),
     encodeState(state, time),
   );
-  await page.goto(`/#/tournaments/${tournamentId}/matches/${id(10)}`);
+  await page.goto(`/#/tournaments/${tournamentId}`);
+  await expect(page.locator('.champion .player')).toHaveText('Анна');
+  await page.getByRole('link', { name: 'Матч Анна — Борис' }).click();
   const undo = page.getByRole('button', { name: 'Отменить последний подход' });
   await undo.click();
   const dialog = page.getByRole('dialog');
@@ -64,6 +66,7 @@ test('confirms dependent resets before changing a finished bracket result', asyn
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText('Ходит Борис')).toBeVisible();
   await page.getByRole('link', { name: 'К турниру' }).click();
+  await expect(page.locator('.champion .player')).toHaveText('—');
   await expect(page.getByText('Ожидает участников', { exact: true })).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'Матч Вера — Глеб' })).toBeVisible();
 });

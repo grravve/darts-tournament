@@ -7,10 +7,11 @@ import { initialFixtureCount } from '../../../domain/tournaments/tournament';
 import { projectTournament } from '../../../domain/tournaments/tournament-engine';
 import { FIXTURE_STATUSES, FORMATS, LIFECYCLES, MODES } from '../../shared/labels';
 import { AppStore } from '../../state/app-store';
+import { TournamentBracket } from './tournament-bracket';
 
 @Component({
   selector: 'app-tournament-page',
-  imports: [RouterLink],
+  imports: [RouterLink, TournamentBracket],
   templateUrl: './tournament-page.html',
 })
 export class TournamentPage {

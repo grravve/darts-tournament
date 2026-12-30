@@ -1,0 +1,140 @@
+.bracket {
+  --arm: clamp(16px, 2vw, 32px);
+  --line: #91a799;
+  display: flex;
+  gap: calc(2 * var(--arm));
+  overflow-x: auto;
+  padding: 1em 6px;
+}
+
+.stage {
+  flex: 1 0 12em;
+  max-width: 17em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+h3 {
+  color: var(--muted);
+  text-align: center;
+}
+
+// Equal rows keep each next slot centered between its two sources.
+.pairs,
+.pair {
+  display: grid;
+  grid-auto-rows: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pairs {
+  flex: 1;
+}
+
+.pair,
+.slot {
+  position: relative;
+}
+
+.slot {
+  display: grid;
+  align-items: center;
+  padding-block: 1.15em;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: max(48px, var(--tap-target) * 0.8);
+  padding: 8px 12px;
+  border: 1px solid #afc1b4;
+  border-radius: 10px;
+  background: white;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.empty .player {
+  color: var(--muted);
+  border-style: dashed;
+  background: #fafaf6;
+  font-weight: 400;
+}
+
+.advanced .player {
+  background: #dbeed6;
+  color: var(--accent);
+  border-color: #67977b;
+}
+
+.stage:not(:first-child) .slot::before,
+.pair .slot::after {
+  content: '';
+  position: absolute;
+  width: var(--arm);
+  box-sizing: border-box;
+  top: calc(50% - 1px);
+  border-top: 2px solid var(--line);
+}
+
+.slot::before {
+  right: 100%;
+}
+
+.pair .slot::after {
+  left: 100%;
+  height: calc(50% + 1px);
+  border-right: 2px solid var(--line);
+  border-top-right-radius: 7px;
+}
+
+.pair .slot:nth-child(2)::after {
+  top: 0;
+  transform: scaleY(-1);
+}
+
+.advanced::after,
+.stage:not(:first-child) .slot:not(.empty)::before {
+  --line: var(--accent);
+}
+
+.caption {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.82em;
+  color: var(--muted);
+  border-radius: 10px;
+}
+
+a.caption {
+  color: var(--accent);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.pair:has(a:is(:hover, :focus-visible)) .player {
+  border-color: var(--accent);
+  box-shadow: 0 2px 6px #152b231a;
+}
+
+.champion .player {
+  justify-content: center;
+  border-color: #bc903d;
+  background: #fff1cd;
+  color: #69480b;
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.bronze {
+  max-width: 22em;
+}
