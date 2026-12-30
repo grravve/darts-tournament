@@ -1,0 +1,37 @@
+<div
+  #grid
+  class="dart-grid"
+  [class.gesture-enabled]="touchMode()"
+  role="group"
+  aria-label="Секторы"
+  [attr.aria-describedby]="touchMode() ? 'sector-gesture-hint' : null"
+  (pointermove)="move($event)"
+  (pointerup)="finish($event)"
+  (pointercancel)="cancelPointer($event)"
+  (lostpointercapture)="cancelPointer($event)"
+  (contextmenu)="suppressHoldMenu($event)"
+>
+  @let open = picker(); @for (sector of sectors; track sector) {
+  <button
+    #key
+    type="button"
+    [disabled]="disabled()"
+    [attr.aria-label]="'Сектор ' + sector"
+    [class.held]="open?.sector === sector"
+    (pointerdown)="start($event, sector, key, grid)"
+    (click)="click($event, sector)"
+  >
+    {{ sector }}
+  </button>
+  } @if (open) {
+  <div
+    class="sector-picker"
+    aria-hidden="true"
+    [style.left.px]="open.left"
+    [style.top.px]="open.top"
+  >
+    <span class="double" [class.chosen]="open.choice === 2">×2</span>
+    <span class="triple" [class.chosen]="open.choice === 3">×3</span>
+  </div>
+  }
+</div>
