@@ -61,9 +61,7 @@ function preparedMatch(game: GameConfig, turns: readonly TurnRecord[]) {
 
 const route = `/#/tournaments/${id(3)}/matches/${id(6)}`;
 
-test('501 requires a double for checkout and reports a bust before confirmation', async ({
-  page,
-}) => {
+test('501 requires a double for checkout and automatically records a bust', async ({ page }) => {
   const turns = [180, 0, 180, 0, 101, 0].map((points, index): TurnRecord => ({
     side: index % 2 === 0 ? 'A' : 'B',
     playerId: id(index % 2 === 0 ? 1 : 2),
@@ -81,7 +79,6 @@ test('501 requires a double for checkout and reports a bust before confirmation'
   await page.getByRole('button', { name: 'Отменить бросок' }).click();
   await page.getByRole('button', { name: 'x2', exact: true }).click();
   await page.getByRole('button', { name: 'Сектор 20', exact: true }).click();
-  await page.getByRole('button', { name: 'Подтвердить подход' }).click();
   await expect(page.getByText('Победитель · Анна')).toBeVisible();
 });
 
@@ -108,8 +105,7 @@ test('Cricket shows marks and finishes when the last Bull closes', async ({ page
   await page.goto(route);
   await expect(page.getByRole('row', { name: 'Bull 2 / 3 0 / 3' })).toBeVisible();
   await expect(page.getByLabel('Сумма подхода')).toHaveCount(0);
-  await page.getByRole('button', { name: '25', exact: true }).click();
-  await page.getByRole('button', { name: 'Подтвердить подход' }).click();
+  await page.getByRole('button', { name: '50', exact: true }).click();
   await expect(page.getByText('Победитель · Анна')).toBeVisible();
 });
 
@@ -146,7 +142,7 @@ test('21 groups penalties per side and reverses the last mark on undo', async ({
     ).toBe(true);
   }
   await page.setViewportSize({ width: 1280, height: 720 });
-  await expect(page.getByRole('button', { name: 'Подтвердить подход' })).toBeInViewport({
+  await expect(page.getByRole('button', { name: '50', exact: true })).toBeInViewport({
     ratio: 1,
   });
   await page.getByRole('button', { name: 'Отменить последний подход' }).click();
@@ -170,8 +166,7 @@ test('multipliers apply only to the next sector and can be deselected', async ({
   await x3.click();
   await x3.click();
   await sector.click();
-  await expect(page.locator('.dart-strip strong')).toHaveText(['D20', 'S20', 'S20']);
-  await page.getByRole('button', { name: 'Подтвердить подход' }).click();
+  await expect(page.locator('.dart-strip strong')).toHaveCount(0);
   await expect(page.locator('.threshold strong')).toHaveText('80');
 });
 
