@@ -5,6 +5,7 @@ import type { MatchAction } from '../../../application/match-action';
 import { replayMatch } from '../../../domain/matches/match-engine';
 import type { Side } from '../../../domain/shared/side';
 import { projectTournament } from '../../../domain/tournaments/tournament-engine';
+import { eggCount, penaltyMarks } from '../../shared/eggs';
 import { dartLabel, FIXTURE_STATUSES, MODES } from '../../shared/labels';
 import { AppStore } from '../../state/app-store';
 
@@ -24,6 +25,8 @@ export class MatchPage {
   protected readonly modes = MODES;
   protected readonly fixtureStatus = FIXTURE_STATUSES;
   protected readonly dartLabel = dartLabel;
+  protected readonly eggCount = eggCount;
+  protected readonly factors = [2, 3] as const;
   protected readonly multiplier = signal<1 | 2 | 3>(1);
   protected readonly total = signal('');
   protected readonly pending = signal<{
@@ -51,6 +54,12 @@ export class MatchPage {
     if (!play || !tournament) return null;
     const match = replayMatch(play, tournament.config);
     return match.success ? match.value : null;
+  });
+  protected readonly penaltyMarks = computed(() => {
+    const game = this.match()?.game;
+    return game?.mode === '21'
+      ? { A: penaltyMarks(game.penalties.A), B: penaltyMarks(game.penalties.B) }
+      : { A: [], B: [] };
   });
   protected readonly editable = computed(
     () => this.tournament()?.lifecycle !== 'archived' && this.store.canEdit(),

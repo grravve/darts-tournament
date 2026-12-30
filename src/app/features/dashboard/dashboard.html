@@ -1,7 +1,11 @@
 <div class="page-heading">
   <h1>{{ history() ? 'История турниров' : 'Турниры' }}</h1>
   @if (!history() && store.canEdit()) {
-  <a class="button primary" routerLink="/tournaments/new">Новый турнир</a>
+  <a class="button primary" routerLink="/tournaments/new"
+    ><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="1.6" /></svg
+    >Новый турнир</a
+  >
   }
 </div>
 
@@ -17,6 +21,12 @@
       }} · {{ item.tournament.config.division === 'singles' ? '1 × 1' : '2 × 2' }}
     </p>
     <p>Участники · {{ item.participantCount }}</p>
+    @if (item.progress; as progress) {
+    <label class="progress"
+      >Матчи · {{ progress.finished }} из {{ progress.total }}
+      <progress [value]="progress.finished" [max]="progress.total"></progress>
+    </label>
+    }
     <div class="actions">
       <a class="button" [routerLink]="['/tournaments', item.tournament.id]">Открыть турнир</a>
       @if (item.resume; as id) {
@@ -28,10 +38,32 @@
   </article>
   } @empty {
   <div class="card empty">
+    <svg class="target" viewBox="0 0 180 160" aria-hidden="true">
+      <circle cx="84" cy="86" r="69" fill="#e7ddd0" />
+      <circle cx="84" cy="82" r="68" fill="#fbf6ef" stroke="#fff" stroke-width="2" />
+      <g fill="none" transform="rotate(-9 84 82)">
+        <circle cx="84" cy="82" r="34" stroke="#d7cbbb" stroke-width="50" />
+        <circle
+          cx="84"
+          cy="82"
+          r="34"
+          stroke="#849686"
+          stroke-width="50"
+          stroke-dasharray="10.6814 10.6814"
+        />
+        <circle cx="84" cy="82" r="54" stroke="#faf4ec" stroke-width="2" />
+        <circle cx="84" cy="82" r="34" stroke="#faf4ec" stroke-width="5" />
+      </g>
+      <circle cx="84" cy="82" r="7" fill="#526f5b" />
+      <path d="M84 82 155 17" stroke="#33493b" stroke-width="4" stroke-linecap="round" />
+      <path d="M126 44 131 19 153 1 150 23 173 22 150 42Z" fill="#56745f" />
+      <path d="M126 44 150 23 173 22 150 42Z" fill="#92a794" />
+    </svg>
     @if (history()) {
     <p>Завершённые турниры появятся здесь.</p>
     } @else {
-    <p>Здесь появятся черновики и текущие турниры.</p>
+    <h2>Пока нет турниров</h2>
+    <p>Добавьте игроков в справочник, затем создайте турнир и выберите режим игры.</p>
     <a class="button" routerLink="/directory">Открыть справочник</a>
     }
   </div>

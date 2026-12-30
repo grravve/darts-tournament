@@ -28,7 +28,7 @@ test('confirms dependent resets before changing a finished bracket result', asyn
     config: {
       division: 'singles',
       format: { kind: 'single-elimination', thirdPlace: true },
-      game: { mode: '21', penaltyLimit: 1 },
+      game: { mode: '21', penaltyLimit: 3 },
       legsToWin: 1,
     },
     entries: players.map((_, index) => ({
@@ -45,7 +45,9 @@ test('confirms dependent resets before changing a finished bracket result', asyn
       fixtureId,
       action: { kind: 'open', opening: 'B', legId: id(index + 14) },
     });
-    apply({ type: 'match', id: tournamentId, fixtureId, action: { kind: 'total', points: 0 } });
+    for (const points of [0, 21, 0, 21, 0]) {
+      apply({ type: 'match', id: tournamentId, fixtureId, action: { kind: 'total', points } });
+    }
   }
   await page.addInitScript(
     (data) => localStorage.setItem('darts.app-state', data),

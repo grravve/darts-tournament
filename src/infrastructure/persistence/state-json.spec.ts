@@ -51,6 +51,10 @@ function activeMatch(): AppState {
 }
 
 describe('Portable state JSON', () => {
+  it('rounds a legacy draft up to three complete eggs when starting it', () => {
+    expect(activeMatch().tournaments[0]?.config.game).toEqual({ mode: '21', penaltyLimit: 9 });
+  });
+
   it('restores a running match, an unfinished approach and a historical lineup', () => {
     const state = apply(activeMatch(), { type: 'player.rename', id: id(1), name: 'Новое имя' });
     const restored = decodeState(encodeState(state, time));
