@@ -5,6 +5,7 @@ import { _electron, expect } from '@playwright/test';
 
 const userData = await mkdtemp(join(tmpdir(), 'darts-desktop-'));
 const executablePath = process.env.DARTS_DESKTOP_EXE;
+const primary = join(userData, 'tournament-state.json');
 const scale = process.env.DARTS_DESKTOP_SCALE;
 
 async function launch() {
@@ -34,14 +35,24 @@ try {
     expect(Math.min(target?.width ?? 0, target?.height ?? 0)).toBeGreaterThanOrEqual(48);
     await add.click();
     await expect(page.getByRole('button', { name: 'Изменить игрока Анна' })).toBeVisible();
-    const contents = JSON.parse(await readFile(join(userData, 'tournament-state.json'), 'utf8'));
-    expect(contents.schemaVersion).toBe(2);
-    expect(contents.data.players[0].name).toBe('Анна');
+    await expect
+      .poll(async () => JSON.parse(await readFile(primary, 'utf8').catch(() => 'null')))
+      .toMatchObject({ schemaVersion: 2, data: { players: [{ name: 'Анна' }] } });
   } finally {
     await app.close();
   }
 
-  const primary = join(userData, 'tournament-state.json');
+  // Check the unmodified save before exercising migration from the legacy format.
+  const restarted = await launch();
+  try {
+    await restarted.context().setOffline(true);
+    const page = await restarted.firstWindow();
+    await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Изменить игрока Анна' })).toBeVisible();
+  } finally {
+    await restarted.close();
+  }
+
   const legacy = JSON.parse(await readFile(primary, 'utf8'));
   legacy.schemaVersion = 1;
   delete legacy.data.statistics;
@@ -64,5 +75,5 @@ try {
     await restored.close();
   }
 } finally {
-  await rm(userData, { recursive: true, force: true });
+  await rm(userData, { recursive: true, force: true, maxRetries: 5 });
 }
