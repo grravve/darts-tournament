@@ -51,7 +51,8 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   await page.getByRole('button', { name: 'Отменить бросок' }).waitFor();
   await expect(page.getByRole('button', { name: 'Отменить бросок' })).toBeEnabled();
   await page.reload();
-  await expect(page.locator('.dart-strip')).toHaveText('Промах');
+  await expect(page.locator('.dart-strip strong')).toHaveText('0');
+  await expect(page.locator('.draft-total b')).toHaveText('0');
   await page.getByRole('button', { name: '0', exact: true }).tap();
   await expect(page.locator('.dart-strip strong')).toHaveCount(2);
   await page.getByRole('button', { name: '0', exact: true }).tap();
@@ -144,7 +145,7 @@ test('creates doubles teams and honors the selected order of their pair', async 
   await expect(page.getByText('Борис / Анна', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Матч Север — Юг' }).click();
   await page.getByRole('button', { name: 'Начинает Север' }).click();
-  await expect(page.getByText('Ходит Борис')).toBeVisible();
+  await expect(page.getByText('Ход игрока Борис')).toBeVisible();
 });
 
 test('directory search filters names without changing the team roster', async ({ page }) => {

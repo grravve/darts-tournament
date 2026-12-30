@@ -159,14 +159,26 @@ test('multipliers apply only to the next sector and can be deselected', async ({
   const x2 = page.getByRole('button', { name: 'x2', exact: true });
   const x3 = page.getByRole('button', { name: 'x3', exact: true });
   const sector = page.getByRole('button', { name: 'Сектор 20', exact: true });
+  expect(await sector.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(64);
+  const sum = page.locator('.draft-total b');
+  const darts = page.locator('.dart-strip strong');
+  await expect(page.getByText('Ход игрока Анна')).toBeVisible();
   await x2.click();
   await sector.click();
+  await expect(sum).toHaveText('40');
   await expect(x2).toHaveAttribute('aria-pressed', 'false');
+  await sector.click();
+  await expect(darts).toHaveText(['D20', '20']);
+  await expect(sum).toHaveText('60');
+  await page.getByRole('button', { name: 'Отменить бросок' }).click();
+  await expect(sum).toHaveText('40');
   await sector.click();
   await x3.click();
   await x3.click();
   await sector.click();
   await expect(page.locator('.dart-strip strong')).toHaveCount(0);
+  await expect(sum).toHaveCount(0);
+  await expect(page.locator('.history-leg li span')).toHaveText('D20 · 20 · 20');
   await expect(page.locator('.threshold strong')).toHaveText('80');
 });
 
@@ -184,6 +196,10 @@ test('five eggs fit in one row for each side, with more on a second row', async 
   await expect(page.locator('.marks circle')).toHaveCount(10);
   for (const width of [320, 390, 768, 801, 1280, 1920]) {
     await page.setViewportSize({ width, height: 720 });
+    const players = page.locator('.score-side');
+    expect(await players.last().evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(
+      await players.first().evaluate((el) => el.getBoundingClientRect().bottom),
+    );
     for (const side of await page.locator('.marks').all()) {
       expect(
         await side.evaluate((el) => {
@@ -192,7 +208,7 @@ test('five eggs fit in one row for each side, with more on a second row', async 
           return marks.every(
             (m) =>
               m.top === marks[0]?.top &&
-              m.width >= 18 &&
+              m.width >= 32 &&
               m.left >= rect.left &&
               m.right <= rect.right,
           );

@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { MatchCommand } from '../../../application/app-command';
 import type { MatchAction } from '../../../application/match-action';
+import { dartPoints } from '../../../domain/games/dart';
 import { previewTurn } from '../../../domain/games/game-engine';
 import { replayMatch } from '../../../domain/matches/match-engine';
 import type { Side } from '../../../domain/shared/side';
@@ -71,6 +72,9 @@ export class MatchPage {
     return match?.status === 'inProgress' ? match.side : null;
   });
   protected readonly draft = computed(() => this.play()?.draft ?? []);
+  protected readonly draftPoints = computed(() =>
+    this.draft().reduce((sum, dart) => sum + dartPoints(dart), 0),
+  );
   protected readonly hasHistory = computed(
     () => this.play()?.legs.some(({ turns }) => turns.length > 0) ?? false,
   );

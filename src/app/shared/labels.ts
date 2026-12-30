@@ -33,10 +33,10 @@ export const FIXTURE_STATUSES: Readonly<Record<FixtureView['status'], string>> =
 export function dartLabel(dart: Dart): string {
   switch (dart.kind) {
     case 'miss':
-      return 'Промах';
+      return '0';
     case 'bull':
       return dart.multiplier === 1 ? '25' : 'Bull';
     case 'number':
-      return `${['', 'S', 'D', 'T'][dart.multiplier]}${dart.sector}`;
+      return `${['', '', 'D', 'T'][dart.multiplier]}${dart.sector}`;
   }
 }

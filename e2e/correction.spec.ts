@@ -66,7 +66,7 @@ test('confirms dependent resets before changing a finished bracket result', asyn
   await undo.click();
   await dialog.getByRole('button', { name: 'Подтвердить сброс' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByText('Ходит Борис')).toBeVisible();
+  await expect(page.getByText('Ход игрока Борис')).toBeVisible();
   await page.getByRole('link', { name: 'К турниру' }).click();
   await expect(page.locator('.champion .player')).toHaveText('—');
   await expect(page.getByText('Ожидает участников', { exact: true })).toHaveCount(2);

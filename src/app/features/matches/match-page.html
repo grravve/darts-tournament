@@ -137,7 +137,7 @@
     <div class="card-heading">
       @switch (current.status) {
       @case ('inProgress') { <h2>Подход</h2>
-      <p aria-live="polite">Ходит <strong>{{ playerName(current.playerId) }}</strong></p> }
+      <p aria-live="polite">Ход игрока <strong>{{ playerName(current.playerId) }}</strong></p> }
       @case ('betweenLegs') { <h2>Перерыв между легами</h2> }
       @case ('completed') { <h2>Матч завершён</h2> }
       }
@@ -155,11 +155,14 @@
       }
     </div>
     @if (current.status === 'inProgress') {
-    <div class="dart-strip" aria-label="Черновик бросков">
+    <div class="dart-strip" aria-live="polite" aria-label="Черновик бросков">
       @for (dart of draft(); track $index) {
       <strong>{{ dartLabel(dart) }}</strong>
       } @empty {
       <span>Выберите сектор</span>
+      }
+      @if (draft().length) {
+      <span class="draft-total">Сумма бросков <b>{{ draftPoints() }}</b></span>
       }
     </div>
     @if (bust()) {
