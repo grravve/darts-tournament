@@ -1,14 +1,23 @@
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .bracket {
   --arm: clamp(16px, 2vw, 32px);
   --line: #91a799;
   display: flex;
   gap: calc(2 * var(--arm));
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   padding: 1em 6px;
 }
 
 .stage {
   flex: 1 0 12em;
+  align-self: stretch;
   max-width: 17em;
   min-width: 0;
   display: flex;
@@ -29,7 +38,7 @@ h3 {
 }
 
 .pairs {
-  flex: 1;
+  flex: 1 0 auto;
 }
 
 .pair,
@@ -55,6 +64,14 @@ h3 {
   background: white;
   font-weight: 650;
   overflow-wrap: anywhere;
+}
+
+.player span {
+  min-width: 0;
+}
+
+.player b {
+  flex-shrink: 0;
 }
 
 .empty .player {

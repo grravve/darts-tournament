@@ -49,6 +49,16 @@ test('creates a tournament, resumes a draft approach, and finishes with a histor
   expect(Math.min(...sizes)).toBeGreaterThanOrEqual(48);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
+  for (const width of [1024, 1280, 1920, 390]) {
+    await page.setViewportSize({ width, height: 720 });
+    const grid = page.getByRole('group', { name: 'Секторы' });
+    expect(await grid.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
+      await grid.evaluate((el) => el.clientWidth),
+    );
+    expect(await buttons.evaluateAll((els) => Math.min(...els.map((el) => el.getBoundingClientRect().width)))).toBeGreaterThanOrEqual(48);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+
   await page.getByRole('button', { name: '0', exact: true }).tap();
   await page.getByRole('button', { name: 'Отменить бросок' }).waitFor();
   await expect(page.getByRole('button', { name: 'Отменить бросок' })).toBeEnabled();
@@ -190,6 +200,7 @@ test('aligns each bracket slot with its two sources, including automatic advance
   ]);
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 800 });
+    expect(await bracket.evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(width);
     const columns = await bracket.locator('.stage').evaluateAll((stages) =>
       stages.map((stage) =>
         Array.from(stage.querySelectorAll('.player'), (player) => {

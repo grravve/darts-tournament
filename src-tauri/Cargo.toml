@@ -1,0 +1,15 @@
+[package]
+name = "darts-tauri-preview"
+version = "0.5.1-alpha.1"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = "2"
+
+[profile.release]
+strip = true
+lto = "thin"
+opt-level = "s"
